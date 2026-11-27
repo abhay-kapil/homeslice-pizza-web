@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeSlice Pizza · Inspiración americana. Hecha en México.</title>
+  <meta name="description" content="HomeSlice Pizza, pizzería artesanal independiente en Del Valle Sur, CDMX. Pizza Chicago Deep Dish y New York Style. Prototipo académico de pedidos y reservaciones.">
+  <meta name="theme-color" content="#8A0F08">
+  <link rel="icon" type="image/png" href="assets/logo/logo.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+
+<!--
+  ================================================================
+  HomeSlice Pizza · Prototipo académico (HTML5 + CSS3 + Vanilla JS)
+  ----------------------------------------------------------------
+  Contrato DOM para app.js
+  · <body data-route>        Pantalla activa: inicio | menu | producto | carrito | checkout | confirmacion | reservaciones
+  · <body data-order-mode>   entrega | recoger | consultar  (consultar oculta todo .js-add-to-cart)
+  · #site-header[data-mode]  default | checkout | confirmacion  (muestra el [data-header-variant] correspondiente)
+  · .screen[data-screen]     Una sección por ruta; app.js alterna el atributo hidden
+  · [data-modal-open="id"]   Abre el <dialog> con ese id · <form method="dialog"> cierra de forma nativa
+  · <template id="tpl-*">    Plantillas que app.js clona: tarjeta de producto, línea de carrito, venta cruzada,
+                             línea mini (checkout y recibo), topping, extra, aviso emergente y foto pendiente
+  · [data-slot="*"]          Puntos de inserción dentro de cada plantilla
+  ================================================================
+-->
+
+<body data-route="inicio" data-order-mode="recoger">
+
+  <!-- ============ Sprite de iconos (trazo 2px, 24×24) ============ -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2L21 7H6.1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12.5 3 3 6-6.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-.5 9.5-5.5 15-13 15"/><path d="M4 21c3-4 6-7 10-9.5"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-6.8 0-3.7-2.6-6-4.4-8.4-.6 2-1.7 3.2-3 3.7.4-3.2-.8-6.3-3.4-8.5.2 3.4-1.4 5.6-3 7.6A9 9 0 0 0 5 15.2C5 19.2 8 22 12 22z"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5.2 3h3.1l1.9 4.8-2.4 1.5a11.5 11.5 0 0 0 5.9 5.9l1.5-2.4 4.8 1.9v3.1A2.2 2.2 0 0 1 17.8 20 15 15 0 0 1 3 5.2 2.2 2.2 0 0 1 5.2 3z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.4a6.5 6.5 0 0 1 3.5 5.6"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 9.5h4l3 3V16h-7"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8.5 7.5h7M8.5 11h7"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M14.5 8.5H17V4.6h-2.8A4.2 4.2 0 0 0 10 8.8V11H7.5v3.9H10V22h4v-7.1h2.6l.6-3.9H14V9a.5.5 0 0 1 .5-.5z"/></symbol>
+    <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M14 3v12a4 4 0 1 1-4-4"/><path d="M14 3c.6 3 2.7 5 6 5.2"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.2 9.6c3.2-1 6.8-.7 9.8.9M7.8 12.8c2.6-.7 5.5-.4 7.8.9M8.4 15.8c2-.5 4.2-.3 6 .6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4h5v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.2L19.4 8.8a2 2 0 0 0 0-2.8l-1.4-1.4a2 2 0 0 0-2.8 0L4 15.8V20z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1 1-1.1 1.7v.7M12 17h.01"/></symbol>
+    <symbol id="i-slice" viewBox="0 0 24 24"><path d="M3 5.6c5.7-3.4 12.3-3.4 18 0L12 21.5 3 5.6z"/><path d="M5.2 9.4c4.4-2.3 9.2-2.3 13.6 0"/><circle cx="10" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="14.2" cy="13.2" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="16.4" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-beer" viewBox="0 0 24 24"><path d="M5 9h10v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9z"/><path d="M15 11.5h2a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-2"/><path d="M5 9a2.6 2.6 0 0 1 2.4-4.2 3 3 0 0 1 5.2 0A2.6 2.6 0 0 1 15 9"/><path d="M8.5 12.5v5M11.5 12.5v5"/></symbol>
+    <symbol id="i-glass" viewBox="0 0 24 24"><path d="M6.5 3h11l-1.2 7.5a4.4 4.4 0 0 1-8.6 0L6.5 3zM12 15v6M8 21h8"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M3 21l3.8-1 12-12a2 2 0 0 0-2.8-2.8l-12 12L3 21z"/><path d="m14.5 6.5 3 3"/></symbol>
+    <symbol id="i-chef" viewBox="0 0 24 24"><path d="M7 21h10M7 17h10v4H7zM7 17v-3.4A4.5 4.5 0 0 1 8.5 5a4.5 4.5 0 0 1 7 0A4.5 4.5 0 0 1 17 13.6V17"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Saltar al contenido principal</a>
+
+  <!-- ============ Aviso de prototipo (no bloqueante) ============ -->
+  <div class="proto-bar" role="note">
+    <p class="proto-bar__text">
+      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>
+      <span><strong>Prototipo académico.</strong> <span class="proto-bar__long">Los pedidos y reservaciones son simulados: no se realizan cobros ni se envía información al restaurante.</span><span class="proto-bar__short">Pedidos y reservaciones simulados, sin cobros.</span></span>
+      <button type="button" class="proto-bar__link" data-modal-open="modal-terminos">Más información</button>
+    </p>
+  </div>
+
+  <!-- ===================== Header ===================== -->
+  <header class="site-header on-dark" id="site-header" data-mode="default">
+    <div class="header-inner">
+      <a class="brand" href="#inicio" aria-label="HomeSlice Pizza, ir al inicio">
+        <img class="brand__logo" src="assets/logo/logo.png" alt="HomeSlice Pizza · In Crust We Trust" height="56">
+      </a>
+
+      <!-- Variante estándar -->
+      <nav class="main-nav" aria-label="Navegación principal" data-header-variant="default">
+        <ul class="main-nav__list">
+          <li><a class="main-nav__link" href="#inicio" data-nav="inicio">Inicio</a></li>
+          <li><a class="main-nav__link" href="#menu" data-nav="menu">Menú</a></li>
+          <li><a class="main-nav__link" href="#producto?id=ARMA" data-nav="arma">Arma tu pizza</a></li>
+          <li><a class="main-nav__link" href="#reservaciones" data-nav="reservaciones">Reservaciones</a></li>
+          <li><a class="main-nav__link" href="#reservaciones#experiencias" data-nav="experiencias">Experiencias</a></li>
+          <li><a class="main-nav__link" href="#nosotros" data-nav="nosotros">Nosotros</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions" data-header-variant="default">
+        <a class="icon-btn" href="#menu?buscar=1" id="header-search" aria-label="Buscar en el menú">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        </a>
+        <a class="icon-btn cart-btn" href="#carrito" id="cart-button" aria-label="Carrito: 0 productos">
+          <svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg>
+          <span class="cart-badge" id="cart-count" data-count="0" aria-hidden="true">0</span>
+        </a>
+        <a class="btn btn--ghost-light header-actions__reserve" href="#reservaciones#mesa">Reserva tu mesa</a>
+        <a class="btn btn--primary header-actions__order" href="#menu">Ordena ahora</a>
+        <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-controls="mobile-nav" aria-expanded="false" aria-label="Abrir menú de navegación" data-modal-open="mobile-nav">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+
+      <!-- Variante checkout -->
+      <div class="header-simple" data-header-variant="checkout">
+        <a class="header-simple__link" href="#carrito">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          <span class="header-simple__text">Volver al carrito</span>
+        </a>
+        <button type="button" class="header-simple__link" data-modal-open="modal-ayuda">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-help"/></svg>
+          <span class="header-simple__text">Necesito ayuda</span>
+        </button>
+      </div>
+
+      <!-- Variante confirmación -->
+      <div class="header-simple" data-header-variant="confirmacion">
+        <button type="button" class="header-simple__link" data-modal-open="modal-ayuda">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-help"/></svg>
+          Ayuda con mi pedido
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación móvil (cajón lateral) -->
+  <dialog class="drawer" id="mobile-nav" aria-labelledby="mobile-nav-title">
+    <div class="drawer__inner on-dark">
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="mobile-nav-title">Navegación</h2>
+        <form method="dialog">
+          <button class="icon-btn" aria-label="Cerrar menú de navegación">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </form>
+      </div>
+      <nav aria-label="Navegación móvil">
+        <ul class="drawer__list">
+          <li><a class="drawer__link" href="#inicio" data-nav="inicio">Inicio</a></li>
+          <li><a class="drawer__link" href="#menu" data-nav="menu">Menú</a></li>
+          <li><a class="drawer__link" href="#producto?id=ARMA" data-nav="arma">Arma tu pizza</a></li>
+          <li><a class="drawer__link" href="#reservaciones" data-nav="reservaciones">Reservaciones</a></li>
+          <li><a class="drawer__link" href="#reservaciones#experiencias" data-nav="experiencias">Experiencias</a></li>
+          <li><a class="drawer__link" href="#nosotros" data-nav="nosotros">Nosotros</a></li>
+        </ul>
+      </nav>
+      <div class="drawer__actions">
+        <a class="btn btn--primary btn--block" href="#menu">Ordena ahora</a>
+        <a class="btn btn--ghost-light btn--block" href="#reservaciones#mesa">Reserva tu mesa</a>
+      </div>
+      <p class="drawer__meta">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+        <a href="tel:+525589567767">55 8956 7767</a>
+      </p>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p class="noscript">Esta demostración necesita JavaScript para mostrar el menú, el carrito y las reservaciones.</p>
+  </noscript>
+
+  <main id="main" tabindex="-1">
+
+    <!-- =========================================================
+         P01 · INICIO (#inicio)
+         ========================================================= -->
+    <section class="screen screen--inicio" id="screen-inicio" data-screen="inicio" aria-labelledby="hero-title">
+
+      <!-- 1. Hero -->
+      <div class="hero">
+        <div class="container hero__grid">
+          <div class="hero__copy">
+            <h1 class="hero__title" id="hero-title">Inspiración americana. Hecha en México.</h1>
+            <p class="hero__lead">Chicago y Nueva York, en el corazón de la Ciudad de México.</p>
+            <div class="hero__ctas">
+              <a class="btn btn--primary btn--lg" href="#menu">Ordena ahora</a>
+              <a class="btn btn--secondary btn--lg" href="#reservaciones#mesa">Reserva tu mesa</a>
+            </div>
+            <dl class="hero__facts">
+              <div class="hero__fact">
+                <dt>Chicago Deep Dish</dt>
+                <dd>15 y 30 cm</dd>
+              </div>
+              <div class="hero__fact">
+                <dt>New York Style</dt>
+                <dd>26 y 50 cm</dd>
+              </div>
+              <div class="hero__fact">
+                <dt>En Del Valle Sur</dt>
+                <dd>desde 2019</dd>
+              </div>
+            </dl>
+          </div>
+          <figure class="hero__media">
+            <div class="frame frame--hero">
+              <img src="assets/hero/Deep%20Dish(1).png" alt="Pizza Deep Dish recién horneada, con bordes altos y queso fundido" width="900" height="1200" fetchpriority="high">
+            </div>
+          </figure>
+        </div>
+      </div>
+
+      <div class="checker" aria-hidden="true"></div>
+
+      <!-- 2. Comparación de estilos -->
+      <section class="section" aria-labelledby="estilos-title">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-head__title" id="estilos-title">¿Cuál es tu estilo?</h2>
+            <p class="section-head__lead">Dos tradiciones pizzeras de Estados Unidos, horneadas aquí mismo.</p>
+          </header>
+
+          <div class="styles-compare">
+            <article class="style-card">
+              <div class="frame frame--4x3">
+                <img src="assets/hero/Deep%20dish.png" alt="Rebanada de pizza Chicago Deep Dish con relleno abundante" width="900" height="1200" loading="lazy">
+              </div>
+              <div class="style-card__body">
+                <p class="style-card__kicker">Chicago Style</p>
+                <h3 class="style-card__title">Deep Dish</h3>
+                <p class="style-card__desc">Bordes altos y abundante relleno. 15 y 30 cm.</p>
+                <p class="style-card__meta">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+                  Horneado aproximado: 45 min
+                </p>
+                <figure class="size-scale" aria-label="Diámetros a escala: 15 y 30 centímetros">
+                  <div class="size-scale__row">
+                    <span class="size-scale__item"><span class="size-scale__disc" style="--cm: 15"></span><span class="size-scale__label">15 cm</span></span>
+                    <span class="size-scale__item"><span class="size-scale__disc" style="--cm: 30"></span><span class="size-scale__label">30 cm</span></span>
+                  </div>
+                </figure>
+                <a class="btn btn--primary" href="#menu?cat=deep-dish">Explorar Deep Dish</a>
+              </div>
+            </article>
+
+            <span class="styles-compare__vs" aria-hidden="true">vs</span>
+
+            <article class="style-card">
+              <div class="frame frame--4x3">
+                <img src="assets/menu/Pizza.png" alt="Pizza New York Style de masa delgada en rebanadas grandes" width="900" height="1200" loading="lazy">
+              </div>
+              <div class="style-card__body">
+                <p class="style-card__kicker">New York Style</p>
+                <h3 class="style-card__title">New York</h3>
+                <p class="style-card__desc">Masa delgada y rebanadas de gran tamaño. 26 y 50 cm.</p>
+                <p class="style-card__meta">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-slice"/></svg>
+                  Para doblar la rebanada y comer a mano
+                </p>
+                <figure class="size-scale" aria-label="Diámetros a escala: 26 y 50 centímetros">
+                  <div class="size-scale__row">
+                    <span class="size-scale__item"><span class="size-scale__disc" style="--cm: 26"></span><span class="size-scale__label">26 cm</span></span>
+                    <span class="size-scale__item"><span class="size-scale__disc" style="--cm: 50"></span><span class="size-scale__label">50 cm</span></span>
+                  </div>
+                </figure>
+                <a class="btn btn--primary" href="#menu?cat=new-york">Explorar New York</a>
+              </div>
+            </article>
+          </div>
+          <p class="styles-compare__note">Los círculos muestran los cuatro diámetros a la misma escala.</p>
+        </div>
+      </section>
+
+      <!-- 3. Categorías -->
+      <section class="section section--sand" aria-labelledby="categorias-title">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-head__title" id="categorias-title">Explora nuestro menú</h2>
+            <p class="section-head__lead">Del horno a la barra: elige por dónde empezar.</p>
+          </header>
+
+          <ul class="category-grid" role="list">
+            <li>
+              <a class="category-card" href="#menu?cat=deep-dish">
+                <span class="frame frame--4x3"><img src="assets/menu/Chicago%20food.png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Deep Dish</span>
+                  <span class="category-card__desc">Pizza de molde, alta y rellena.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=new-york">
+                <span class="frame frame--4x3"><img src="assets/menu/New%20york%20pizza.png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">New York</span>
+                  <span class="category-card__desc">Masa delgada en rebanadas grandes.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card category-card--feature" href="#producto?id=ARMA">
+                <span class="frame frame--4x3 category-card__art">
+                  <svg class="icon category-card__icon" aria-hidden="true"><use href="#i-slice"/></svg>
+                </span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Arma tu pizza</span>
+                  <span class="category-card__desc">Elige estilo, tamaño y toppings.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=entradas">
+                <span class="frame frame--4x3"><img src="assets/menu/Boneless.png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Entradas</span>
+                  <span class="category-card__desc">Para abrir el apetito y compartir.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=ensaladas">
+                <span class="frame frame--4x3"><img src="assets/menu/HomeSlice%20salad.png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Ensaladas</span>
+                  <span class="category-card__desc">Frescas, abundantes y para compartir.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=pasta">
+                <span class="frame frame--4x3"><img src="assets/menu/Pasta.png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Pasta</span>
+                  <span class="category-card__desc">Spaghetti, penne, fettuccine y lasagna.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=postres">
+                <span class="frame frame--4x3 photo-fallback">
+                  <svg class="icon photo-fallback__icon" aria-hidden="true"><use href="#i-camera"/></svg>
+                  <span class="photo-fallback__text">Fotografía pendiente</span>
+                </span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Postres</span>
+                  <span class="category-card__desc">Tiramisu, lava cake, carrot cake y más.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=bebidas">
+                <span class="frame frame--4x3"><img src="assets/menu/Michelada%20(Beer).png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Bebidas</span>
+                  <span class="category-card__desc">Café, malteadas, cerveza y coctelería.</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="category-card" href="#menu?cat=brunch">
+                <span class="frame frame--4x3"><img src="assets/menu/Avocado%20toast.png" alt="" width="900" height="1200" loading="lazy"></span>
+                <span class="category-card__body">
+                  <span class="category-card__name">Brunch</span>
+                  <span class="category-card__desc">Chilaquiles, skillets y mimosas.</span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 4. Personalización -->
+      <section class="build-band" aria-labelledby="arma-title">
+        <div class="container build-band__grid">
+          <figure class="build-band__media">
+            <div class="frame frame--tall">
+              <img src="assets/hero/Chicago%20pizza.png" alt="Manos preparando una pizza estilo Chicago en la cocina de HomeSlice" width="900" height="1200" loading="lazy">
+            </div>
+          </figure>
+          <div class="build-band__copy on-dark">
+            <h2 class="build-band__title" id="arma-title">Tu rebanada. A tu manera.</h2>
+            <p class="build-band__lead">Elige entre Chicago o New York, decide el tamaño y suma toppings estándar o premium. El precio se actualiza con cada cambio.</p>
+            <ol class="build-steps">
+              <li class="build-steps__item">
+                <span class="build-steps__num" aria-hidden="true">1</span>
+                <span class="build-steps__text"><strong>Elige el estilo</strong> Deep Dish de molde o New York de masa delgada.</span>
+              </li>
+              <li class="build-steps__item">
+                <span class="build-steps__num" aria-hidden="true">2</span>
+                <span class="build-steps__text"><strong>Escoge el tamaño</strong> Chica o grande, según tu antojo.</span>
+              </li>
+              <li class="build-steps__item">
+                <span class="build-steps__num" aria-hidden="true">3</span>
+                <span class="build-steps__text"><strong>Agrega toppings</strong> 17 estándar y 6 premium para combinar.</span>
+              </li>
+            </ol>
+            <a class="btn btn--gold btn--lg" href="#producto?id=ARMA">Arma tu pizza</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Experiencias -->
+      <section class="section" aria-labelledby="exp-home-title">
+        <div class="container exp-home">
+          <figure class="exp-home__media">
+            <div class="frame frame--4x3">
+              <img src="assets/hero/Chicago%20cdmx.png" alt="Ambiente nocturno en HomeSlice Pizza, Ciudad de México" width="900" height="1200" loading="lazy">
+            </div>
+          </figure>
+          <div class="exp-home__copy">
+            <header class="section-head section-head--left">
+              <h2 class="section-head__title" id="exp-home-title">¿Qué pasa en HomeSlice?</h2>
+              <p class="section-head__lead">Noches temáticas para reunirse alrededor de la mesa. Estas son algunas de las que hemos organizado.</p>
+            </header>
+            <ul class="exp-list" role="list">
+              <li class="exp-list__item">
+                <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-pencil"/></svg>
+                <div>
+                  <h3 class="exp-list__name">Drink &amp; Draw</h3>
+                  <p class="exp-list__desc">Dibujar en buena compañía, con algo rico para beber.</p>
+                </div>
+                <span class="badge badge--past">Experiencia anterior</span>
+              </li>
+              <li class="exp-list__item">
+                <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-glass"/></svg>
+                <div>
+                  <h3 class="exp-list__name">Notte de Vino</h3>
+                  <p class="exp-list__desc">Una noche dedicada al vino y a sus mejores maridajes.</p>
+                </div>
+                <span class="badge badge--past">Experiencia anterior</span>
+              </li>
+              <li class="exp-list__item">
+                <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-beer"/></svg>
+                <div>
+                  <h3 class="exp-list__name">Craft Beer Tasting</h3>
+                  <p class="exp-list__desc">Cata de cerveza artesanal para descubrir estilos y aromas.</p>
+                </div>
+                <span class="badge badge--past">Experiencia anterior</span>
+              </li>
+              <li class="exp-list__item">
+                <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-chef"/></svg>
+                <div>
+                  <h3 class="exp-list__name">Behind The Slice</h3>
+                  <p class="exp-list__desc">Una mirada a nuestra cocina, de la masa al horno.</p>
+                </div>
+                <span class="badge badge--past">Experiencia anterior</span>
+              </li>
+            </ul>
+            <a class="btn btn--secondary" href="#reservaciones#experiencias">Ver experiencias</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="checker checker--subtle" aria-hidden="true"></div>
+
+      <!-- 6. Filosofía -->
+      <section class="section philosophy" id="nosotros" aria-labelledby="nosotros-title">
+        <div class="container philosophy__grid">
+          <div class="philosophy__copy">
+            <h2 class="philosophy__title" id="nosotros-title">Más que una rebanada</h2>
+            <p class="philosophy__lead">HomeSlice nació en 2019 en la colonia Del Valle Sur como una pizzería independiente con una idea sencilla: que cada persona que cruza la puerta se sienta en casa.</p>
+            <p>Nos inspiran las pizzerías de barrio de Chicago y Nueva York, pero lo que nos mueve es la hospitalidad: atender sin prisas, recordar tu pedido favorito y hacer de cada mesa un buen lugar para quedarse.</p>
+            <dl class="values">
+              <div class="values__item">
+                <dt>Hospitalidad primero</dt>
+                <dd>Te recibimos como en casa, con calma y buena plática.</dd>
+              </div>
+              <div class="values__item">
+                <dt>Recetas con origen</dt>
+                <dd>Masa artesanal, salsa de tomate hecha en casa y los estilos de Chicago y Nueva York.</dd>
+              </div>
+              <div class="values__item">
+                <dt>Hecha en México</dt>
+                <dd>Una cocina con inspiración americana y el ritmo de la Ciudad de México.</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="philosophy__media">
+            <figure class="frame frame--tall philosophy__img-a">
+              <img src="assets/hero/Aesthetic(1).png" alt="Interior de HomeSlice Pizza con mesas listas para recibir invitados" width="900" height="1200" loading="lazy">
+            </figure>
+            <figure class="frame frame--4x3 philosophy__img-b">
+              <img src="assets/hero/Friends.png" alt="Grupo de amigos compartiendo pizza en HomeSlice" width="900" height="1200" loading="lazy">
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Opiniones y Visítanos -->
+      <section class="section section--sand" id="visitanos" aria-labelledby="visitanos-title">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-head__title" id="visitanos-title">Visítanos</h2>
+            <p class="section-head__lead">Te esperamos en Del Valle Sur, Benito Juárez.</p>
+          </header>
+
+          <div class="visit-grid">
+            <article class="visit-card" id="contacto" aria-labelledby="contacto-title">
+              <h3 class="visit-card__title" id="contacto-title">Dirección y horarios</h3>
+              <address class="visit-card__address">
+                <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+                <span>Calle Tlacoquemécatl 215, Col. Del Valle Sur, 03100, Benito Juárez, CDMX</span>
+              </address>
+              <p class="visit-card__phone">
+                <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                <a href="tel:+525589567767">55 8956 7767</a>
+              </p>
+              <table class="hours-table">
+                <caption class="sr-only">Horarios de servicio</caption>
+                <tbody>
+                  <tr><th scope="row">Lunes a jueves</th><td>14:00–21:00</td></tr>
+                  <tr><th scope="row">Viernes y sábado</th><td>14:00–22:00</td></tr>
+                  <tr><th scope="row">Domingo</th><td>14:00–20:00</td></tr>
+                </tbody>
+              </table>
+              <div class="visit-card__ctas">
+                <a class="btn btn--secondary" href="https://www.google.com/maps/dir/?api=1&amp;destination=Calle%20Tlacoquem%C3%A9catl%20215%2C%20Col.%20Del%20Valle%20Sur%2C%2003100%20Ciudad%20de%20M%C3%A9xico" target="_blank" rel="noopener noreferrer">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
+                  Cómo llegar
+                  <span class="sr-only">(se abre en una pestaña nueva)</span>
+                </a>
+                <a class="btn btn--primary" href="#reservaciones#mesa">Reserva tu mesa</a>
+              </div>
+            </article>
+
+            <article class="visit-card visit-card--reviews" aria-labelledby="opiniones-title">
+              <figure class="frame frame--4x3">
+                <img src="assets/hero/Aesthetic_.png" alt="Barra y mesas de HomeSlice Pizza" width="900" height="1200" loading="lazy">
+              </figure>
+              <div class="visit-card__body">
+                <h3 class="visit-card__title" id="opiniones-title">Opiniones de nuestros invitados</h3>
+                <p>Lee reseñas reales de quienes nos han visitado y, si ya viniste, cuéntanos cómo te fue.</p>
+                <a class="btn btn--secondary" href="https://www.google.com/maps/search/?api=1&amp;query=HomeSlice%20Pizza%2C%20Calle%20Tlacoquem%C3%A9catl%20215%2C%20Del%20Valle%20Sur%2C%20CDMX" target="_blank" rel="noopener noreferrer">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-star"/></svg>
+                  Ver opiniones en Google
+                  <span class="sr-only">(se abre en una pestaña nueva)</span>
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- =========================================================
+         P02 · MENÚ Y CATÁLOGO (#menu)
+         ========================================================= -->
+    <section class="screen screen--menu" id="screen-menu" data-screen="menu" aria-labelledby="menu-title" hidden>
+      <div class="page-head">
+        <div class="container">
+          <h1 class="page-head__title" id="menu-title">Menú</h1>
+          <p class="page-head__lead">Pizzas Chicago y New York, entradas, pasta, postres, bebidas y brunch. Precios en MXN.</p>
+        </div>
+      </div>
+
+      <div class="container">
+        <!-- Modalidad del pedido -->
+        <fieldset class="order-mode" id="order-mode">
+          <legend class="order-mode__legend">¿Cómo quieres tu pedido?</legend>
+          <div class="pill-group">
+            <label class="pill">
+              <input type="radio" name="order-mode" value="entrega">
+              <span class="pill__body">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-truck"/></svg>
+                Entrega a domicilio
+              </span>
+            </label>
+            <label class="pill">
+              <input type="radio" name="order-mode" value="recoger" checked>
+              <span class="pill__body">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-bag"/></svg>
+                Recoger en HomeSlice
+              </span>
+            </label>
+            <label class="pill">
+              <input type="radio" name="order-mode" value="consultar">
+              <span class="pill__body">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-book"/></svg>
+                Solo consultar el menú
+              </span>
+            </label>
+          </div>
+
+          <div class="order-mode__panel" data-mode-panel="entrega" hidden>
+            <div class="cp-check">
+              <div class="field field--inline">
+                <label for="cp-input">Código postal (opcional)</label>
+                <input type="text" id="cp-input" name="cp-consulta" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="03100" aria-describedby="cp-hint cp-result">
+              </div>
+              <button type="button" class="btn btn--secondary" id="cp-check-btn">Revisar cobertura</button>
+            </div>
+            <p class="field-hint" id="cp-hint">Simulación: la cobertura y el costo de envío se confirman con el restaurante.</p>
+            <p class="status-msg" id="cp-result" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="order-mode__panel" data-mode-panel="recoger">
+            <p class="order-mode__info">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
+              Recoge en Calle Tlacoquemécatl 215, Col. Del Valle Sur. Sin costo de envío.
+            </p>
+          </div>
+
+          <div class="order-mode__panel" data-mode-panel="consultar" hidden>
+            <p class="order-mode__info order-mode__info--consult" id="consult-notice">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-eye"/></svg>
+              Estás consultando el menú.
+              <a href="#reservaciones#mesa">¿Prefieres visitarnos? Reserva tu mesa</a>
+            </p>
+          </div>
+        </fieldset>
+
+        <!-- Búsqueda y filtros -->
+        <div class="menu-toolbar" id="menu-toolbar">
+          <div class="search-field">
+            <label class="sr-only" for="menu-search">Busca un platillo o bebida</label>
+            <svg class="icon search-field__icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="menu-search" name="buscar" placeholder="Busca un platillo o bebida" autocomplete="off" enterkeyhint="search">
+          </div>
+
+          <div class="tab-scroller">
+            <div class="cat-tabs" id="category-tabs" role="group" aria-label="Categorías del menú">
+              <button type="button" class="cat-tab" data-cat="todos" aria-pressed="true">Todos</button>
+              <button type="button" class="cat-tab" data-cat="deep-dish" aria-pressed="false">Pizzas Deep Dish</button>
+              <button type="button" class="cat-tab" data-cat="new-york" aria-pressed="false">Pizzas New York</button>
+              <button type="button" class="cat-tab" data-cat="arma" aria-pressed="false">Arma tu pizza</button>
+              <button type="button" class="cat-tab" data-cat="entradas" aria-pressed="false">Entradas</button>
+              <button type="button" class="cat-tab" data-cat="ensaladas" aria-pressed="false">Ensaladas</button>
+              <button type="button" class="cat-tab" data-cat="pasta" aria-pressed="false">Pasta</button>
+              <button type="button" class="cat-tab" data-cat="postres" aria-pressed="false">Postres</button>
+              <button type="button" class="cat-tab" data-cat="cafe" aria-pressed="false">Café y Malteadas</button>
+              <button type="button" class="cat-tab" data-cat="bebidas" aria-pressed="false">Bebidas y Cervezas</button>
+              <button type="button" class="cat-tab" data-cat="cocteleria" aria-pressed="false">Coctelería</button>
+              <button type="button" class="cat-tab" data-cat="brunch" aria-pressed="false">Brunch</button>
+            </div>
+          </div>
+
+          <div class="filter-row">
+            <div class="attr-chips" id="attr-chips" role="group" aria-label="Filtrar por característica">
+              <button type="button" class="chip chip--veg" data-attr="vegetariano" aria-pressed="false">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-leaf"/></svg>
+                Vegetariano
+              </button>
+              <button type="button" class="chip chip--hot" data-attr="picante" aria-pressed="false">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-flame"/></svg>
+                Picante
+              </button>
+              <button type="button" class="chip chip--kids" data-attr="ninos" aria-pressed="false">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-smile"/></svg>
+                Para niños
+              </button>
+            </div>
+            <button type="button" class="link-btn" id="clear-filters">Limpiar filtros</button>
+          </div>
+        </div>
+
+        <div class="results-bar">
+          <p class="results-bar__count" id="menu-results-count" role="status" aria-live="polite">Mostrando todo el menú</p>
+          <dl class="status-legend" aria-label="Significado de las etiquetas">
+            <div><dt><span class="badge badge--demo">Disponible en demo</span></dt><dd class="sr-only">Se puede agregar al carrito de demostración</dd></div>
+            <div><dt><span class="badge badge--pending">Disponibilidad online por confirmar</span></dt><dd class="sr-only">Puedes ver los detalles, pero aún no se puede ordenar en línea</dd></div>
+            <div><dt><span class="badge badge--browse">Solo consulta en restaurante</span></dt><dd class="sr-only">Disponible únicamente en el restaurante</dd></div>
+          </dl>
+        </div>
+
+        <div class="product-grid" id="product-grid" aria-labelledby="menu-title"></div>
+
+        <div class="empty-state" id="menu-empty" hidden>
+          <svg class="icon empty-state__icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <h2 class="empty-state__title">No encontramos coincidencias</h2>
+          <p class="empty-state__text">Prueba con otra palabra o quita algunos filtros.</p>
+          <button type="button" class="btn btn--secondary" data-action="clear-filters">Limpiar filtros</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         P03 · DETALLE DE PRODUCTO Y PERSONALIZACIÓN (#producto)
+         ========================================================= -->
+    <section class="screen screen--producto" id="screen-producto" data-screen="producto" aria-labelledby="product-name" hidden>
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Ruta de navegación">
+          <ol class="breadcrumb__list" id="product-breadcrumb">
+            <li><a href="#inicio">Inicio</a></li>
+            <li><a href="#menu" id="bc-menu">Menú</a></li>
+            <li><a href="#menu" id="bc-category">Categoría</a></li>
+            <li><span aria-current="page" id="bc-product">Producto</span></li>
+          </ol>
+        </nav>
+
+        <div class="product-layout" id="product-layout">
+          <div class="product-gallery">
+            <div class="frame frame--4x3 product-gallery__media" id="product-media"></div>
+            <p class="product-gallery__caption" id="product-media-caption"></p>
+          </div>
+
+          <form class="product-form" id="product-form" novalidate>
+            <header class="product-head">
+              <p class="product-head__category" id="product-category"></p>
+              <h1 class="product-head__title" id="product-name">Producto</h1>
+              <div class="product-head__badges" id="product-badges"></div>
+              <p class="product-head__desc" id="product-desc"></p>
+              <p class="product-head__ingredients" id="product-ingredients-row">
+                <strong>Ingredientes:</strong> <span id="product-ingredients"></span>
+              </p>
+              <p class="product-head__price">
+                <span class="product-head__price-label">Precio base</span>
+                <span class="price price--lg" id="product-base-price"></span>
+              </p>
+            </header>
+
+            <!-- Opciones de pizza -->
+            <div class="option-block" id="product-pizza-options" hidden>
+              <fieldset class="option-group" id="fs-estilo">
+                <legend class="option-group__legend">Elige el estilo</legend>
+                <div class="option-cards">
+                  <label class="option-card">
+                    <input type="radio" name="estilo" value="CH" checked>
+                    <span class="option-card__body">
+                      <span class="option-card__title">Chicago · Deep Dish</span>
+                      <span class="option-card__meta">Bordes altos y relleno abundante. 15 o 30 cm.</span>
+                    </span>
+                  </label>
+                  <label class="option-card">
+                    <input type="radio" name="estilo" value="NY">
+                    <span class="option-card__body">
+                      <span class="option-card__title">New York Style</span>
+                      <span class="option-card__meta">Masa delgada y rebanadas grandes. 26 o 50 cm.</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <p class="bake-badge" id="bake-badge">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+                Horneado aproximado: 45 min
+              </p>
+
+              <fieldset class="option-group" id="fs-tamano">
+                <legend class="option-group__legend">Elige el tamaño</legend>
+                <div class="option-cards">
+                  <label class="option-card option-card--size">
+                    <input type="radio" name="tamano" value="chica" checked>
+                    <span class="size-dot" id="size-dot-chica" style="--cm: 15" aria-hidden="true"></span>
+                    <span class="option-card__body">
+                      <span class="option-card__title"><span>Chica (<span data-size-cm="chica">15 cm</span>)</span></span>
+                      <span class="option-card__price" data-size-price="chica"></span>
+                    </span>
+                  </label>
+                  <label class="option-card option-card--size">
+                    <input type="radio" name="tamano" value="grande">
+                    <span class="size-dot" id="size-dot-grande" style="--cm: 30" aria-hidden="true"></span>
+                    <span class="option-card__body">
+                      <span class="option-card__title"><span>Grande (<span data-size-cm="grande">30 cm</span>)</span></span>
+                      <span class="option-card__price" data-size-price="grande"></span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="option-group" id="fs-toppings">
+                <legend class="option-group__legend">Agrega toppings adicionales</legend>
+                <div class="topping-group">
+                  <h2 class="topping-group__title">
+                    Ingredientes Estándar
+                    <span class="topping-group__price" id="price-standard">+$20 MXN c/u</span>
+                  </h2>
+                  <div class="check-grid" id="toppings-standard"></div>
+                </div>
+                <div class="topping-group">
+                  <h2 class="topping-group__title">
+                    Ingredientes Premium
+                    <span class="topping-group__price" id="price-premium">+$40 MXN c/u</span>
+                  </h2>
+                  <div class="check-grid" id="toppings-premium"></div>
+                </div>
+              </fieldset>
+            </div>
+
+            <!-- Extras de platillos no pizza -->
+            <fieldset class="option-group" id="product-extras" hidden>
+              <legend class="option-group__legend">Extras</legend>
+              <div class="check-grid check-grid--single" id="product-extras-list"></div>
+            </fieldset>
+
+            <div class="field" id="product-notes-field">
+              <label for="product-notes">Notas para cocina (opcional)</label>
+              <textarea id="product-notes" name="notas" rows="3" maxlength="200" placeholder="Por ejemplo: bien dorada, sin cebolla" aria-describedby="product-notes-hint"></textarea>
+              <p class="field-hint" id="product-notes-hint"><span id="product-notes-count">0</span>/200 caracteres</p>
+            </div>
+
+            <div class="notice notice--info" id="product-availability" role="status" hidden>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>
+              <div class="notice__content">
+                <p class="notice__title" id="product-availability-title"></p>
+                <p class="notice__text" id="product-availability-text"></p>
+                <a class="notice__link" href="#reservaciones#mesa">Reserva tu mesa</a>
+              </div>
+            </div>
+
+            <div class="buybar" id="product-buybar">
+              <div class="stepper" id="product-stepper">
+                <button type="button" class="stepper__btn" data-step="-1" aria-label="Disminuir cantidad">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-minus"/></svg>
+                </button>
+                <label class="sr-only" for="product-qty">Cantidad</label>
+                <input class="stepper__input" type="number" id="product-qty" name="cantidad" value="1" min="1" max="20" step="1" inputmode="numeric">
+                <button type="button" class="stepper__btn" data-step="1" aria-label="Aumentar cantidad">
+                  <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
+                </button>
+              </div>
+              <div class="buybar__total">
+                <span class="buybar__label">Total de esta línea</span>
+                <output class="price price--lg" id="product-total" for="product-qty" aria-live="polite">$0 MXN</output>
+                <span class="buybar__unit" id="product-unit"></span>
+              </div>
+              <button type="submit" class="btn btn--primary btn--lg js-add-to-cart" id="product-submit">Agregar al carrito</button>
+            </div>
+
+            <a class="back-link" href="#menu" id="product-back">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+              Volver al menú
+            </a>
+          </form>
+        </div>
+
+        <div class="empty-state" id="product-not-found" hidden>
+          <svg class="icon empty-state__icon" aria-hidden="true"><use href="#i-slice"/></svg>
+          <h1 class="empty-state__title">No encontramos este platillo</h1>
+          <p class="empty-state__text">Puede que el enlace esté incompleto. Vuelve al menú para elegir otro.</p>
+          <a class="btn btn--primary" href="#menu">Explorar menú</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         P04 · CARRITO DE COMPRAS (#carrito)
+         ========================================================= -->
+    <section class="screen screen--carrito" id="screen-carrito" data-screen="carrito" aria-labelledby="cart-title" hidden>
+      <div class="page-head page-head--compact">
+        <div class="container">
+          <h1 class="page-head__title" id="cart-title">Tu carrito</h1>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="undo-banner" id="undo-banner" role="status" aria-live="polite" hidden>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"/></svg>
+          <p class="undo-banner__text" id="undo-text">Eliminaste un producto del carrito.</p>
+          <button type="button" class="btn btn--sm btn--secondary" id="undo-btn">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-undo"/></svg>
+            Deshacer
+          </button>
+        </div>
+
+        <div class="cart-layout" id="cart-layout">
+          <div class="cart-main">
+            <h2 class="sr-only">Productos en tu carrito</h2>
+            <ul class="cart-lines" id="cart-lines" role="list"></ul>
+          </div>
+
+          <aside class="summary" aria-labelledby="summary-title">
+            <h2 class="summary__title" id="summary-title">Resumen de tu pedido</h2>
+            <fieldset class="segmented" id="cart-mode">
+              <legend class="sr-only">Modalidad de entrega</legend>
+              <label class="segmented__opt">
+                <input type="radio" name="cart-modalidad" value="recoger" checked>
+                <span>Recoger</span>
+              </label>
+              <label class="segmented__opt">
+                <input type="radio" name="cart-modalidad" value="entrega">
+                <span>A domicilio</span>
+              </label>
+            </fieldset>
+            <dl class="summary__rows">
+              <div class="summary__row"><dt>Subtotal</dt><dd id="summary-subtotal">$0 MXN</dd></div>
+              <div class="summary__row"><dt>Envío</dt><dd id="summary-shipping">$0 MXN</dd></div>
+              <div class="summary__row summary__row--total"><dt>Total provisional</dt><dd id="summary-total">$0 MXN</dd></div>
+            </dl>
+            <p class="summary__note" id="summary-note">Recoger en HomeSlice no tiene costo de envío.</p>
+            <a class="btn btn--primary btn--lg btn--block" href="#checkout" id="cart-continue">Continuar pedido</a>
+            <a class="summary__link" href="#menu">Seguir viendo el menú</a>
+          </aside>
+
+          <section class="cross-sell" aria-labelledby="xsell-title">
+            <h2 class="cross-sell__title" id="xsell-title">Hazlo comida completa</h2>
+            <div class="cross-sell__grid" id="cross-sell"></div>
+          </section>
+        </div>
+
+        <div class="empty-state empty-state--cart" id="cart-empty" hidden>
+          <svg class="icon empty-state__icon" aria-hidden="true"><use href="#i-cart"/></svg>
+          <h2 class="empty-state__title">Tu carrito está vacío. ¿Se te antoja una pizza?</h2>
+          <p class="empty-state__text">Empieza con una Pepperoni Lovers o arma la tuya.</p>
+          <a class="btn btn--primary" href="#menu">Explorar menú</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         P05 · ENTREGA Y PAGO SIMULADO (#checkout)
+         ========================================================= -->
+    <section class="screen screen--checkout" id="screen-checkout" data-screen="checkout" aria-labelledby="checkout-title" hidden>
+      <div class="container">
+        <nav class="progress" aria-label="Progreso del pedido">
+          <ol class="progress__list">
+            <li class="progress__step is-done"><a href="#carrito"><span class="progress__dot" aria-hidden="true"><svg class="icon icon--xs"><use href="#i-check"/></svg></span>Carrito</a></li>
+            <li class="progress__step is-current" aria-current="step"><span class="progress__dot" aria-hidden="true">2</span>Entrega y pago</li>
+            <li class="progress__step"><span class="progress__dot" aria-hidden="true">3</span>Confirmación</li>
+          </ol>
+        </nav>
+
+        <h1 class="checkout-title" id="checkout-title">Entrega y pago</h1>
+
+        <div class="checkout-layout">
+          <form class="checkout-form" id="checkout-form" novalidate>
+            <div class="error-summary" id="checkout-errors" role="alert" tabindex="-1" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+              <div>
+                <h2 class="error-summary__title">Revisa los siguientes datos</h2>
+                <ul class="error-summary__list" id="checkout-errors-list"></ul>
+              </div>
+            </div>
+
+            <p class="form-required-note">Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
+
+            <!-- Modalidad -->
+            <fieldset class="form-section" id="fs-modalidad">
+              <legend class="form-section__legend">Modalidad</legend>
+              <div class="option-cards">
+                <label class="option-card">
+                  <input type="radio" name="modalidad" value="recoger" checked>
+                  <span class="option-card__body">
+                    <span class="option-card__title">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-bag"/></svg>
+                      Recoger en HomeSlice
+                    </span>
+                    <span class="option-card__meta">Sin costo de envío.</span>
+                  </span>
+                </label>
+                <label class="option-card">
+                  <input type="radio" name="modalidad" value="entrega">
+                  <span class="option-card__body">
+                    <span class="option-card__title">
+                      <svg class="icon icon--sm" aria-hidden="true"><use href="#i-truck"/></svg>
+                      Entrega a domicilio
+                    </span>
+                    <span class="option-card__meta">Costo de envío por confirmar.</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="pickup-card" id="pickup-info">
+                <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>
+                <div>
+                  <p class="pickup-card__title">Recoge tu pedido en</p>
+                  <address>Calle Tlacoquemécatl 215, Col. Del Valle Sur, 03100, Benito Juárez, CDMX</address>
+                  <p class="pickup-card__note">En un pedido real, el restaurante te confirmaría la hora de entrega.</p>
+                </div>
+              </div>
+
+              <div class="delivery-fields" id="delivery-fields" hidden>
+                <div class="form-grid">
+                  <div class="field form-grid__wide">
+                    <label for="co-calle">Calle <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="co-calle" name="calle" autocomplete="address-line1" aria-describedby="err-calle" data-required="delivery">
+                    <p class="field-error" id="err-calle" hidden></p>
+                  </div>
+                  <div class="field">
+                    <label for="co-num-ext">Número exterior <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="co-num-ext" name="numExt" autocomplete="off" aria-describedby="err-num-ext" data-required="delivery">
+                    <p class="field-error" id="err-num-ext" hidden></p>
+                  </div>
+                  <div class="field">
+                    <label for="co-num-int">Número interior <span class="opt">(opcional)</span></label>
+                    <input type="text" id="co-num-int" name="numInt" autocomplete="address-line2">
+                  </div>
+                  <div class="field">
+                    <label for="co-colonia">Colonia <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="co-colonia" name="colonia" autocomplete="address-level3" aria-describedby="err-colonia" data-required="delivery">
+                    <p class="field-error" id="err-colonia" hidden></p>
+                  </div>
+                  <div class="field">
+                    <label for="co-cp">Código postal <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="co-cp" name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" aria-describedby="co-cp-hint err-cp" data-required="delivery">
+                    <p class="field-hint" id="co-cp-hint">5 dígitos, por ejemplo 03100.</p>
+                    <p class="field-error" id="err-cp" hidden></p>
+                  </div>
+                  <div class="field form-grid__wide">
+                    <label for="co-referencias">Referencias <span class="opt">(opcional)</span></label>
+                    <textarea id="co-referencias" name="referencias" rows="2" maxlength="200" placeholder="Entre calles, color de fachada, portón…"></textarea>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Datos de contacto -->
+            <fieldset class="form-section" id="fs-contacto">
+              <legend class="form-section__legend">Datos de contacto</legend>
+              <p class="form-section__note">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>
+                Usaremos tus datos para identificar el pedido en esta demostración.
+              </p>
+              <div class="form-grid">
+                <div class="field form-grid__wide">
+                  <label for="co-nombre">Nombre <span class="req" aria-hidden="true">*</span></label>
+                  <input type="text" id="co-nombre" name="nombre" autocomplete="name" aria-describedby="err-nombre" required>
+                  <p class="field-error" id="err-nombre" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="co-telefono">Teléfono <span class="req" aria-hidden="true">*</span></label>
+                  <input type="tel" id="co-telefono" name="telefono" inputmode="numeric" autocomplete="tel-national" maxlength="10" aria-describedby="co-tel-hint err-telefono" required>
+                  <p class="field-hint" id="co-tel-hint">10 dígitos, sin espacios.</p>
+                  <p class="field-error" id="err-telefono" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="co-correo">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
+                  <input type="email" id="co-correo" name="correo" autocomplete="email" aria-describedby="err-correo" required>
+                  <p class="field-error" id="err-correo" hidden></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <!-- Método de pago (simulado) -->
+            <fieldset class="form-section" id="fs-pago" aria-describedby="pago-note err-pago">
+              <legend class="form-section__legend">Método de pago</legend>
+              <p class="form-section__note form-section__note--warn" id="pago-note">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>
+                Simulación: no pedimos ni guardamos datos de tarjeta. Solo eliges un método para la demostración.
+              </p>
+              <div class="radio-list">
+                <label class="radio-row">
+                  <input type="radio" name="pago" value="tarjeta">
+                  <span class="radio-row__body">
+                    <span class="radio-row__title">Tarjeta de crédito o débito (simulado)</span>
+                    <span class="radio-row__meta">No se realiza ningún cargo.</span>
+                  </span>
+                </label>
+                <label class="radio-row" data-pay-mode="recoger">
+                  <input type="radio" name="pago" value="recoger">
+                  <span class="radio-row__body">
+                    <span class="radio-row__title">Pago al recoger (propuesto)</span>
+                    <span class="radio-row__meta">Disponible si recoges en HomeSlice.</span>
+                  </span>
+                </label>
+                <label class="radio-row" data-pay-mode="entrega">
+                  <input type="radio" name="pago" value="contraentrega">
+                  <span class="radio-row__body">
+                    <span class="radio-row__title">Pago contra entrega (propuesto)</span>
+                    <span class="radio-row__meta">Disponible si eliges entrega a domicilio.</span>
+                  </span>
+                </label>
+              </div>
+              <p class="field-error" id="err-pago" hidden></p>
+            </fieldset>
+
+            <div class="form-section form-section--plain">
+              <label class="check-row">
+                <input type="checkbox" id="co-revision" name="revision" aria-describedby="err-revision" required>
+                <span class="check-row__box" aria-hidden="true"><svg class="icon icon--xs"><use href="#i-check"/></svg></span>
+                <span class="check-row__label">He revisado los datos de mi pedido de demostración</span>
+              </label>
+              <p class="field-error" id="err-revision" hidden></p>
+            </div>
+
+            <div class="checkout-actions">
+              <button type="submit" class="btn btn--primary btn--lg" id="checkout-submit">Confirmar pedido</button>
+              <a class="summary__link" href="#carrito">Volver al carrito</a>
+            </div>
+          </form>
+
+          <aside class="summary summary--compact" aria-labelledby="co-summary-title">
+            <h2 class="summary__title" id="co-summary-title">Tu pedido</h2>
+            <ul class="mini-lines" id="checkout-lines" role="list"></ul>
+            <dl class="summary__rows">
+              <div class="summary__row"><dt>Subtotal</dt><dd id="checkout-subtotal">$0 MXN</dd></div>
+              <div class="summary__row"><dt>Envío</dt><dd id="checkout-shipping">$0 MXN</dd></div>
+              <div class="summary__row summary__row--total"><dt>Total provisional</dt><dd id="checkout-total">$0 MXN</dd></div>
+            </dl>
+            <p class="bake-badge bake-badge--block" id="checkout-bake-note" hidden>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+              Incluye Deep Dish: horneado aproximado de 45 min
+            </p>
+            <a class="summary__link" href="#carrito">Editar carrito</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         P06 · CONFIRMACIÓN SIMULADA (#confirmacion)
+         ========================================================= -->
+    <section class="screen screen--confirmacion" id="screen-confirmacion" data-screen="confirmacion" aria-labelledby="confirm-title" hidden>
+      <div class="container">
+        <nav class="progress" aria-label="Progreso del pedido">
+          <ol class="progress__list">
+            <li class="progress__step is-done"><span class="progress__dot" aria-hidden="true"><svg class="icon icon--xs"><use href="#i-check"/></svg></span>Carrito</li>
+            <li class="progress__step is-done"><span class="progress__dot" aria-hidden="true"><svg class="icon icon--xs"><use href="#i-check"/></svg></span>Entrega y pago</li>
+            <li class="progress__step is-current" aria-current="step"><span class="progress__dot" aria-hidden="true">3</span>Confirmación</li>
+          </ol>
+        </nav>
+
+        <div class="confirm" id="confirm-content">
+          <div class="confirm__head">
+            <svg class="icon confirm__icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <h1 class="confirm__title" id="confirm-title">Buenas cosas están en el horno.</h1>
+            <p class="confirm__lead">¡Gracias por ordenar en HomeSlice!</p>
+            <p class="confirm__notice">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>
+              Tu pedido de demostración se ha registrado en el prototipo. No se ha enviado al restaurante ni se ha realizado ningún cobro.
+            </p>
+          </div>
+
+          <div class="ticket-wrap">
+          <article class="ticket" id="receipt" aria-labelledby="receipt-id">
+            <header class="ticket__head">
+              <p class="ticket__brand">HomeSlice Pizza</p>
+              <h2 class="ticket__id" id="receipt-id">Pedido #HS001 (ejemplo)</h2>
+              <p class="ticket__date" id="receipt-date"></p>
+            </header>
+            <dl class="ticket__meta">
+              <div class="ticket__meta-row"><dt>Modalidad</dt><dd id="receipt-mode"></dd></div>
+              <div class="ticket__meta-row"><dt>A nombre de</dt><dd id="receipt-contact"></dd></div>
+              <div class="ticket__meta-row" id="receipt-address-row"><dt>Dirección</dt><dd id="receipt-address"></dd></div>
+              <div class="ticket__meta-row"><dt>Método de pago</dt><dd id="receipt-payment"></dd></div>
+            </dl>
+            <h3 class="sr-only">Productos</h3>
+            <ul class="mini-lines mini-lines--ticket" id="receipt-lines" role="list"></ul>
+            <dl class="ticket__totals">
+              <div class="ticket__total-row"><dt>Subtotal</dt><dd id="receipt-subtotal">$0 MXN</dd></div>
+              <div class="ticket__total-row"><dt>Envío</dt><dd id="receipt-shipping">$0 MXN</dd></div>
+              <div class="ticket__total-row ticket__total-row--grand"><dt>Total</dt><dd id="receipt-total">$0 MXN</dd></div>
+            </dl>
+            <p class="ticket__bake" id="receipt-bake-note" hidden>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+              Horneado aproximado Deep Dish: 45 min
+            </p>
+            <p class="ticket__foot">Comprobante de demostración, sin validez fiscal.</p>
+          </article>
+          </div>
+
+          <div class="confirm__ctas">
+            <button type="button" class="btn btn--primary btn--lg" id="confirm-home">Volver al inicio</button>
+            <a class="btn btn--secondary btn--lg" href="#menu">Explorar menú</a>
+          </div>
+        </div>
+
+        <div class="empty-state" id="confirm-empty" hidden>
+          <svg class="icon empty-state__icon" aria-hidden="true"><use href="#i-bag"/></svg>
+          <h1 class="empty-state__title">Aún no hay un pedido de demostración</h1>
+          <p class="empty-state__text">Arma tu pedido en el menú y confírmalo para ver aquí tu comprobante.</p>
+          <a class="btn btn--primary" href="#menu">Explorar menú</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         P07 · RESERVACIONES, EXPERIENCIAS Y EVENTOS (#reservaciones)
+         ========================================================= -->
+    <section class="screen screen--reservaciones" id="screen-reservaciones" data-screen="reservaciones" aria-labelledby="res-title" hidden>
+      <div class="res-hero on-dark">
+        <div class="container res-hero__grid">
+          <div class="res-hero__copy">
+            <h1 class="res-hero__title" id="res-title">Siempre hay un lugar para ti</h1>
+            <p class="res-hero__lead">Aparta tu mesa, conoce nuestras experiencias o cotiza tu evento privado en Del Valle Sur.</p>
+          </div>
+          <figure class="res-hero__media frame frame--4x3">
+            <img src="assets/hero/Friends.png" alt="Amigos reunidos alrededor de una mesa en HomeSlice Pizza" width="900" height="1200">
+          </figure>
+        </div>
+      </div>
+
+      <nav class="jump-bar" aria-label="Secciones de reservaciones">
+        <div class="container">
+          <ul class="jump-bar__list">
+            <li><a class="jump-bar__link" href="#reservaciones#mesa" data-jump="mesa">Reserva tu mesa</a></li>
+            <li><a class="jump-bar__link" href="#reservaciones#experiencias" data-jump="experiencias">Experiencias</a></li>
+            <li><a class="jump-bar__link" href="#reservaciones#eventos-privados" data-jump="eventos-privados">Eventos privados</a></li>
+          </ul>
+        </div>
+      </nav>
+
+      <!-- Reserva tu mesa -->
+      <section class="section res-section" id="mesa" aria-labelledby="mesa-title">
+        <div class="container res-layout">
+          <div class="res-main">
+            <header class="section-head section-head--left">
+              <h2 class="section-head__title" id="mesa-title">Reserva tu mesa</h2>
+              <p class="section-head__lead">Solicita tu mesa para hasta 6 personas. El restaurante confirma cada solicitud.</p>
+            </header>
+
+            <form class="res-form" id="reserva-form" novalidate>
+              <div class="error-summary" id="reserva-errors" role="alert" tabindex="-1" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+                <div>
+                  <h3 class="error-summary__title">Revisa los siguientes datos</h3>
+                  <ul class="error-summary__list" id="reserva-errors-list"></ul>
+                </div>
+              </div>
+
+              <p class="form-required-note">Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
+
+              <div class="form-grid form-grid--3">
+                <div class="field">
+                  <label for="res-fecha">Fecha <span class="req" aria-hidden="true">*</span></label>
+                  <input type="date" id="res-fecha" name="fecha" aria-describedby="res-fecha-hint err-res-fecha" required>
+                  <p class="field-hint" id="res-fecha-hint">A partir de hoy.</p>
+                  <p class="field-error" id="err-res-fecha" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="res-hora">Hora <span class="req" aria-hidden="true">*</span></label>
+                  <select id="res-hora" name="hora" aria-describedby="err-res-hora" required>
+                    <option value="">Elige una hora</option>
+                    <option value="14:00">14:00</option>
+                    <option value="14:30">14:30</option>
+                    <option value="15:00">15:00</option>
+                    <option value="15:30">15:30</option>
+                    <option value="16:00">16:00</option>
+                    <option value="16:30">16:30</option>
+                    <option value="17:00">17:00</option>
+                    <option value="17:30">17:30</option>
+                    <option value="18:00">18:00</option>
+                    <option value="18:30">18:30</option>
+                    <option value="19:00">19:00</option>
+                    <option value="19:30">19:30</option>
+                    <option value="20:00">20:00</option>
+                    <option value="20:30">20:30</option>
+                    <option value="21:00">21:00</option>
+                  </select>
+                  <p class="field-error" id="err-res-hora" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="res-personas">Personas <span class="req" aria-hidden="true">*</span></label>
+                  <select id="res-personas" name="personas" aria-describedby="res-personas-hint err-res-personas" required>
+                    <option value="1">1 persona</option>
+                    <option value="2" selected>2 personas</option>
+                    <option value="3">3 personas</option>
+                    <option value="4">4 personas</option>
+                    <option value="5">5 personas</option>
+                    <option value="6">6 personas</option>
+                  </select>
+                  <p class="field-hint" id="res-personas-hint">Grupo mayor: <a href="tel:+525589567767">contáctanos</a> o <a href="#reservaciones#eventos-privados">cotiza un evento</a>.</p>
+                  <p class="field-error" id="err-res-personas" hidden></p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field form-grid__wide">
+                  <label for="res-nombre">Nombre <span class="req" aria-hidden="true">*</span></label>
+                  <input type="text" id="res-nombre" name="nombre" autocomplete="name" aria-describedby="err-res-nombre" required>
+                  <p class="field-error" id="err-res-nombre" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="res-telefono">Teléfono <span class="req" aria-hidden="true">*</span></label>
+                  <input type="tel" id="res-telefono" name="telefono" inputmode="numeric" autocomplete="tel-national" maxlength="10" aria-describedby="res-tel-hint err-res-telefono" required>
+                  <p class="field-hint" id="res-tel-hint">10 dígitos, sin espacios.</p>
+                  <p class="field-error" id="err-res-telefono" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="res-correo">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
+                  <input type="email" id="res-correo" name="correo" autocomplete="email" aria-describedby="err-res-correo" required>
+                  <p class="field-error" id="err-res-correo" hidden></p>
+                </div>
+                <div class="field form-grid__wide">
+                  <label for="res-comentarios">Comentarios <span class="opt">(opcional)</span></label>
+                  <textarea id="res-comentarios" name="comentarios" rows="3" maxlength="300" placeholder="Cumpleaños, silla para bebé, preferencia de mesa…"></textarea>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn--primary btn--lg">Solicitar reservación</button>
+                <p class="form-actions__note">Simulación: la solicitud se guarda solo en tu navegador.</p>
+              </div>
+            </form>
+
+            <article class="result-card" id="reserva-result" tabindex="-1" aria-labelledby="reserva-result-title" hidden>
+              <svg class="icon result-card__icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <div class="result-card__body">
+                <h3 class="result-card__title" id="reserva-result-title">Recibimos tu solicitud de reservación</h3>
+                <dl class="result-card__list" id="reserva-result-list"></dl>
+                <p class="result-card__note">Tu solicitud está sujeta a confirmación del restaurante. En esta demostración no se envió a HomeSlice.</p>
+                <button type="button" class="btn btn--secondary" id="reserva-again">Hacer otra solicitud</button>
+              </div>
+            </article>
+          </div>
+
+          <aside class="res-aside">
+            <div class="info-card">
+              <h3 class="info-card__title">Antes de venir</h3>
+              <table class="hours-table">
+                <caption class="info-card__caption">Horarios</caption>
+                <tbody>
+                  <tr><th scope="row">Lunes a jueves</th><td>14:00–21:00</td></tr>
+                  <tr><th scope="row">Viernes y sábado</th><td>14:00–22:00</td></tr>
+                  <tr><th scope="row">Domingo</th><td>14:00–20:00</td></tr>
+                </tbody>
+              </table>
+              <p class="info-card__row">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-pin"/></svg>
+                <span>Calle Tlacoquemécatl 215, Col. Del Valle Sur, 03100, Benito Juárez, CDMX</span>
+              </p>
+              <p class="info-card__row">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+                <a href="tel:+525589567767">55 8956 7767</a>
+              </p>
+              <p class="info-card__row">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-clock"/></svg>
+                <span>Si pides Deep Dish, considera unos 45 minutos de horneado.</span>
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <div class="checker checker--subtle" aria-hidden="true"></div>
+
+      <!-- Experiencias -->
+      <section class="section res-section" id="experiencias" aria-labelledby="experiencias-title">
+        <div class="container">
+          <header class="section-head section-head--left">
+            <h2 class="section-head__title" id="experiencias-title">Experiencias</h2>
+            <p class="section-head__lead">Noches temáticas que hemos organizado en HomeSlice. Anunciaremos las próximas fechas en nuestras redes.</p>
+          </header>
+
+          <ul class="exp-grid" role="list">
+            <li>
+              <article class="exp-card">
+                <div class="frame frame--4x3">
+                  <img src="assets/hero/Aesthetic.png" alt="Mesa con bebidas y cuadernos de dibujo en HomeSlice" width="900" height="1200" loading="lazy">
+                </div>
+                <div class="exp-card__body">
+                  <div class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></div>
+                  <h3 class="exp-card__title">Drink &amp; Draw</h3>
+                  <p class="exp-card__desc">Dibujar en buena compañía, con algo rico para beber y pizza al centro.</p>
+                  <button type="button" class="btn btn--secondary btn--sm" data-modal-open="modal-exp-drink-draw">Ver detalles</button>
+                </div>
+              </article>
+            </li>
+            <li>
+              <article class="exp-card">
+                <div class="frame frame--4x3">
+                  <img src="assets/hero/Aesthetic_.png" alt="Copas de vino servidas en la barra de HomeSlice" width="900" height="1200" loading="lazy">
+                </div>
+                <div class="exp-card__body">
+                  <div class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></div>
+                  <h3 class="exp-card__title">Notte de Vino</h3>
+                  <p class="exp-card__desc">Una noche dedicada al vino y a cómo acompaña nuestras pizzas y pastas.</p>
+                  <button type="button" class="btn btn--secondary btn--sm" data-modal-open="modal-exp-notte-vino">Ver detalles</button>
+                </div>
+              </article>
+            </li>
+            <li>
+              <article class="exp-card">
+                <div class="frame frame--4x3">
+                  <img src="assets/hero/Chicago%20cdmx.png" alt="Ambiente de HomeSlice durante una cata de cerveza" width="900" height="1200" loading="lazy">
+                </div>
+                <div class="exp-card__body">
+                  <div class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></div>
+                  <h3 class="exp-card__title">Craft Beer Tasting</h3>
+                  <p class="exp-card__desc">Cata de cerveza artesanal para conocer estilos, aromas y maridajes.</p>
+                  <button type="button" class="btn btn--secondary btn--sm" data-modal-open="modal-exp-craft-beer">Ver detalles</button>
+                </div>
+              </article>
+            </li>
+            <li>
+              <article class="exp-card">
+                <div class="frame frame--4x3">
+                  <img src="assets/hero/Chicago%20pizza.png" alt="Preparación artesanal de una pizza en la cocina de HomeSlice" width="900" height="1200" loading="lazy">
+                </div>
+                <div class="exp-card__body">
+                  <div class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></div>
+                  <h3 class="exp-card__title">Behind The Slice</h3>
+                  <p class="exp-card__desc">Una mirada a nuestra cocina: la masa, el armado y el horno.</p>
+                  <button type="button" class="btn btn--secondary btn--sm" data-modal-open="modal-exp-behind-slice">Ver detalles</button>
+                </div>
+              </article>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Eventos privados -->
+      <section class="section section--sand res-section" id="eventos-privados" aria-labelledby="eventos-title">
+        <div class="container res-layout">
+          <div class="res-main">
+            <header class="section-head section-head--left">
+              <h2 class="section-head__title" id="eventos-title">Eventos privados</h2>
+              <p class="section-head__lead">Cumpleaños, reuniones de trabajo o celebraciones familiares para 20 personas o más. Cuéntanos qué tienes en mente y te enviamos una cotización.</p>
+            </header>
+
+            <form class="res-form res-form--card" id="evento-form" novalidate>
+              <div class="error-summary" id="evento-errors" role="alert" tabindex="-1" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+                <div>
+                  <h3 class="error-summary__title">Revisa los siguientes datos</h3>
+                  <ul class="error-summary__list" id="evento-errors-list"></ul>
+                </div>
+              </div>
+
+              <p class="form-required-note">Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="ev-personas">Número de personas <span class="req" aria-hidden="true">*</span></label>
+                  <input type="number" id="ev-personas" name="personas" min="20" max="200" step="1" value="20" inputmode="numeric" aria-describedby="ev-personas-hint err-ev-personas" required>
+                  <p class="field-hint" id="ev-personas-hint">Mínimo 20 personas.</p>
+                  <p class="field-error" id="err-ev-personas" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="ev-tipo">Tipo de evento <span class="req" aria-hidden="true">*</span></label>
+                  <select id="ev-tipo" name="tipo" aria-describedby="err-ev-tipo" required>
+                    <option value="">Elige una opción</option>
+                    <option value="Cumpleaños">Cumpleaños</option>
+                    <option value="Reunión de trabajo">Reunión de trabajo</option>
+                    <option value="Celebración familiar">Celebración familiar</option>
+                    <option value="Graduación">Graduación</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                  <p class="field-error" id="err-ev-tipo" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="ev-fecha">Fecha <span class="req" aria-hidden="true">*</span></label>
+                  <input type="date" id="ev-fecha" name="fecha" aria-describedby="err-ev-fecha" required>
+                  <p class="field-error" id="err-ev-fecha" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="ev-hora">Hora de inicio <span class="req" aria-hidden="true">*</span></label>
+                  <select id="ev-hora" name="hora" aria-describedby="err-ev-hora" required>
+                    <option value="">Elige una hora</option>
+                    <option value="14:00">14:00</option>
+                    <option value="15:00">15:00</option>
+                    <option value="16:00">16:00</option>
+                    <option value="17:00">17:00</option>
+                    <option value="18:00">18:00</option>
+                    <option value="19:00">19:00</option>
+                    <option value="20:00">20:00</option>
+                  </select>
+                  <p class="field-error" id="err-ev-hora" hidden></p>
+                </div>
+                <div class="field form-grid__wide">
+                  <label for="ev-nombre">Nombre de contacto <span class="req" aria-hidden="true">*</span></label>
+                  <input type="text" id="ev-nombre" name="nombre" autocomplete="name" aria-describedby="err-ev-nombre" required>
+                  <p class="field-error" id="err-ev-nombre" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="ev-telefono">Teléfono <span class="req" aria-hidden="true">*</span></label>
+                  <input type="tel" id="ev-telefono" name="telefono" inputmode="numeric" autocomplete="tel-national" maxlength="10" aria-describedby="err-ev-telefono" required>
+                  <p class="field-error" id="err-ev-telefono" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="ev-correo">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
+                  <input type="email" id="ev-correo" name="correo" autocomplete="email" aria-describedby="err-ev-correo" required>
+                  <p class="field-error" id="err-ev-correo" hidden></p>
+                </div>
+                <div class="field form-grid__wide">
+                  <label for="ev-comentarios">Comentarios <span class="opt">(opcional)</span></label>
+                  <textarea id="ev-comentarios" name="comentarios" rows="3" maxlength="500" placeholder="Menú de interés, presupuesto aproximado, necesidades especiales…"></textarea>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn--primary btn--lg">Cotiza tu evento</button>
+                <p class="form-actions__note">Simulación: no se envía ninguna solicitud al restaurante.</p>
+              </div>
+            </form>
+
+            <article class="result-card" id="evento-result" tabindex="-1" aria-labelledby="evento-result-title" hidden>
+              <svg class="icon result-card__icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <div class="result-card__body">
+                <h3 class="result-card__title" id="evento-result-title">Solicitud de cotización #EV001 (ejemplo)</h3>
+                <dl class="result-card__list" id="evento-result-list"></dl>
+                <p class="result-card__note">En un caso real, el equipo de HomeSlice te contactaría con una propuesta. Esta demostración no envió tu solicitud.</p>
+                <button type="button" class="btn btn--secondary" id="evento-again">Cotizar otro evento</button>
+              </div>
+            </article>
+          </div>
+
+          <aside class="res-aside">
+            <div class="info-card">
+              <h3 class="info-card__title">Qué incluye la cotización</h3>
+              <ul class="info-card__list">
+                <li>Propuesta de menú para tu grupo</li>
+                <li>Disponibilidad de espacio en la fecha elegida</li>
+                <li>Costo estimado por persona</li>
+              </ul>
+              <p class="info-card__row">
+                <svg class="icon icon--sm" aria-hidden="true"><use href="#i-users"/></svg>
+                <span>¿Menos de 20 personas? <a href="#reservaciones#mesa">Reserva una mesa</a> o llámanos al <a href="tel:+525589567767">55 8956 7767</a>.</span>
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ===================== Footer ===================== -->
+  <footer class="site-footer on-dark" id="site-footer">
+    <div class="checker checker--footer" aria-hidden="true"></div>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="#inicio" aria-label="HomeSlice Pizza, ir al inicio">
+          <img class="brand__logo" src="assets/logo/logo.png" alt="HomeSlice Pizza · In Crust We Trust" height="56" loading="lazy">
+        </a>
+        <p class="footer-brand__text">Pizzería artesanal independiente en Del Valle Sur desde 2019.</p>
+      </div>
+
+      <nav class="footer-col" aria-labelledby="ft-explorar">
+        <h2 class="footer-col__title" id="ft-explorar">Explorar</h2>
+        <ul class="footer-col__list">
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#menu">Menú</a></li>
+          <li><a href="#producto?id=ARMA">Arma tu pizza</a></li>
+          <li><a href="#reservaciones">Reservaciones</a></li>
+          <li><a href="#reservaciones#experiencias">Experiencias</a></li>
+          <li><a href="#reservaciones#eventos-privados">Eventos privados</a></li>
+          <li><a href="#nosotros">Nosotros</a></li>
+        </ul>
+      </nav>
+
+      <div class="footer-col">
+        <h2 class="footer-col__title">Visítanos</h2>
+        <address class="footer-col__address">
+          Calle Tlacoquemécatl 215,<br>
+          Col. Del Valle Sur, 03100,<br>
+          Benito Juárez, CDMX
+        </address>
+        <p class="footer-col__phone">Tel: <a href="tel:+525589567767">55 8956 7767</a></p>
+        <dl class="footer-hours">
+          <div><dt>Lun–Jue</dt><dd>14:00–21:00</dd></div>
+          <div><dt>Vie–Sáb</dt><dd>14:00–22:00</dd></div>
+          <div><dt>Dom</dt><dd>14:00–20:00</dd></div>
+        </dl>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-col__title">Ayuda</h2>
+        <ul class="footer-col__list">
+          <li><button type="button" class="footer-link-btn" data-modal-open="modal-faq">Preguntas frecuentes</button></li>
+          <li><button type="button" class="footer-link-btn" data-modal-open="modal-privacidad">Aviso de privacidad del prototipo</button></li>
+          <li><button type="button" class="footer-link-btn" data-modal-open="modal-terminos">Términos de demostración</button></li>
+          <li><button type="button" class="footer-link-btn" data-modal-open="modal-facturacion">Facturación</button></li>
+        </ul>
+      </div>
+
+      <!-- Enlaces de búsqueda en cada red: sustitúyelos por las URL de los perfiles oficiales verificados. -->
+      <div class="footer-col">
+        <h2 class="footer-col__title">Comunidad</h2>
+        <ul class="footer-col__list footer-social">
+          <li>
+            <a href="https://www.instagram.com/explore/search/keyword/?q=homeslice%20pizza%20cdmx" target="_blank" rel="noopener noreferrer">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-instagram"/></svg>
+              Instagram<span class="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.facebook.com/search/top?q=homeslice%20pizza%20cdmx" target="_blank" rel="noopener noreferrer">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-facebook"/></svg>
+              Facebook<span class="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.tiktok.com/search?q=homeslice%20pizza%20cdmx" target="_blank" rel="noopener noreferrer">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-tiktok"/></svg>
+              TikTok<span class="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://open.spotify.com/search/rokola%20homeslice" target="_blank" rel="noopener noreferrer">
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-music"/></svg>
+              Rokola · Spotify<span class="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container footer-bottom__inner">
+        <p>© 2026 HomeSlice Pizza. Prototipo académico sin fines comerciales.</p>
+        <p>Precios de referencia en MXN. Sin pagos reales.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== Avisos emergentes ===================== -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+  <p class="sr-only" id="route-announcer" aria-live="polite" aria-atomic="true"></p>
+
+  <!-- ===================== Modales ===================== -->
+  <dialog class="modal" id="modal-faq" aria-labelledby="modal-faq-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-faq-title">Preguntas frecuentes</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar preguntas frecuentes"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body">
+        <details class="faq">
+          <summary class="faq__q">¿Este sitio cobra o procesa pagos?</summary>
+          <p class="faq__a">No. Es un prototipo académico: no pedimos datos de tarjeta y ningún pedido genera un cargo.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Mi pedido llega al restaurante?</summary>
+          <p class="faq__a">No. Los pedidos y las reservaciones se guardan solo en tu navegador para fines de demostración.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Qué puedo agregar al carrito?</summary>
+          <p class="faq__a">En esta demostración puedes ordenar Pepperoni Lovers, NYC Arancini, Famous Mozzarella Sticks, Spaghetti al Pesto, Ensalada Goat Cheese, Carrot Cake, Arnold Palmer y Malteada Oreo. El resto del menú se puede consultar.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Cuánto tarda una Deep Dish?</summary>
+          <p class="faq__a">Alrededor de 45 minutos de horneado. Vale la pena la espera.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Hacen entregas a domicilio?</summary>
+          <p class="faq__a">Puedes simular un pedido a domicilio. La cobertura y el costo de envío aparecen como «Por confirmar» porque los define el restaurante.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Tienen opciones vegetarianas, picantes o para niños?</summary>
+          <p class="faq__a">Sí. En el menú usa los filtros Vegetariano, Picante y Para niños.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Puedo reservar para un grupo grande?</summary>
+          <p class="faq__a">En línea puedes solicitar mesa para hasta 6 personas. Para grupos mayores llámanos al 55 8956 7767; para 20 personas o más, cotiza un evento privado.</p>
+        </details>
+        <details class="faq">
+          <summary class="faq__q">¿Cuál es su horario?</summary>
+          <p class="faq__a">Lunes a jueves de 14:00 a 21:00, viernes y sábado de 14:00 a 22:00 y domingo de 14:00 a 20:00.</p>
+        </details>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-privacidad" aria-labelledby="modal-privacidad-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-privacidad-title">Aviso de privacidad del prototipo</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar aviso de privacidad"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p>Este aviso aplica solo a este prototipo académico y no sustituye el aviso de privacidad oficial de HomeSlice Pizza.</p>
+        <h3>Qué datos usamos</h3>
+        <p>Nombre, teléfono, correo electrónico, dirección de entrega (si eliges entrega a domicilio) y los detalles de tu pedido o reservación.</p>
+        <h3>Para qué los usamos</h3>
+        <p>Únicamente para mostrar la simulación: identificar tu pedido de demostración y generar un comprobante de ejemplo.</p>
+        <h3>Dónde se guardan</h3>
+        <p>En el almacenamiento local (localStorage) de tu navegador. No se envían a ningún servidor, al restaurante ni a terceros.</p>
+        <h3>Cómo borrarlos</h3>
+        <p>Usa el botón de abajo o borra los datos del sitio desde la configuración de tu navegador.</p>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--primary" data-action="clear-demo-data">Borrar datos de la demostración</button>
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-terminos" aria-labelledby="modal-terminos-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-terminos-title">Términos de demostración</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar términos de demostración"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <ul>
+          <li>Este sitio es un prototipo con fines académicos. No es la tienda en línea oficial de HomeSlice Pizza.</li>
+          <li>No se realizan cobros, no se procesan pagos y ningún pedido se prepara ni se entrega.</li>
+          <li>Las reservaciones y cotizaciones son solicitudes simuladas y no garantizan disponibilidad.</li>
+          <li>Los precios y la disponibilidad son de referencia y pueden cambiar. Prevalece la información del restaurante.</li>
+          <li>Las fotografías son ilustrativas. Los nombres de platillos y marcas pertenecen a sus respectivos titulares.</li>
+        </ul>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Entendido</button></form>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-facturacion" aria-labelledby="modal-facturacion-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-facturacion-title">Facturación</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar facturación"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p>Este prototipo no emite facturas ni comprobantes fiscales (CFDI), porque no se realizan compras reales.</p>
+        <p>Si consumiste en HomeSlice y necesitas factura, solicítala directamente en el restaurante o llama al <a href="tel:+525589567767">55 8956 7767</a>. Ten a la mano tu ticket y tus datos fiscales.</p>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-ayuda" aria-labelledby="modal-ayuda-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-ayuda-title">¿Necesitas ayuda?</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar ayuda"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p>Recuerda que este es un pedido de demostración: no se ha enviado al restaurante ni se ha realizado ningún cobro.</p>
+        <p>Si tienes dudas sobre un pedido real, llámanos al <a href="tel:+525589567767">55 8956 7767</a> en horario de servicio:</p>
+        <ul>
+          <li>Lunes a jueves, 14:00–21:00</li>
+          <li>Viernes y sábado, 14:00–22:00</li>
+          <li>Domingo, 14:00–20:00</li>
+        </ul>
+      </div>
+      <footer class="modal__foot">
+        <button type="button" class="btn btn--secondary" data-modal-open="modal-faq">Ver preguntas frecuentes</button>
+        <a class="btn btn--primary" href="tel:+525589567767">
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>
+          Llamar al restaurante
+        </a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Detalle de experiencias -->
+  <dialog class="modal" id="modal-exp-drink-draw" aria-labelledby="modal-exp-dd-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-exp-dd-title">Drink &amp; Draw</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar detalles de Drink &amp; Draw"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></p>
+        <p>Una velada para dibujar en buena compañía, con algo rico para beber y pizza al centro de la mesa. Cualquier nivel es bienvenido: lo importante es pasarla bien y compartir.</p>
+        <h3>Cómo enterarte de la próxima</h3>
+        <p>Publicamos las nuevas fechas en nuestras redes. También puedes preguntar en el restaurante o al <a href="tel:+525589567767">55 8956 7767</a>.</p>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+        <a class="btn btn--primary" href="#reservaciones#mesa" data-modal-dismiss>Reserva tu mesa</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-exp-notte-vino" aria-labelledby="modal-exp-nv-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-exp-nv-title">Notte de Vino</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar detalles de Notte de Vino"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></p>
+        <p>Una noche dedicada al vino, pensada para descubrir cómo acompaña a nuestras pizzas y pastas. Ideal para ir en pareja o con amigos y probar combinaciones nuevas.</p>
+        <h3>Cómo enterarte de la próxima</h3>
+        <p>Publicamos las nuevas fechas en nuestras redes. También puedes preguntar en el restaurante o al <a href="tel:+525589567767">55 8956 7767</a>.</p>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+        <a class="btn btn--primary" href="#reservaciones#mesa" data-modal-dismiss>Reserva tu mesa</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-exp-craft-beer" aria-labelledby="modal-exp-cb-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-exp-cb-title">Craft Beer Tasting</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar detalles de Craft Beer Tasting"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></p>
+        <p>Una cata de cerveza artesanal para conocer estilos, aromas y maridajes con pizza. Perfecta si te gusta probar algo distinto en cada vaso.</p>
+        <h3>Cómo enterarte de la próxima</h3>
+        <p>Publicamos las nuevas fechas en nuestras redes. También puedes preguntar en el restaurante o al <a href="tel:+525589567767">55 8956 7767</a>.</p>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+        <a class="btn btn--primary" href="#reservaciones#mesa" data-modal-dismiss>Reserva tu mesa</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="modal-exp-behind-slice" aria-labelledby="modal-exp-bs-title">
+    <div class="modal__inner">
+      <header class="modal__head">
+        <h2 class="modal__title" id="modal-exp-bs-title">Behind The Slice</h2>
+        <form method="dialog"><button class="icon-btn icon-btn--light" aria-label="Cerrar detalles de Behind The Slice"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></form>
+      </header>
+      <div class="modal__body prose">
+        <p class="exp-card__badges"><span class="badge badge--past">Experiencia anterior</span><span class="badge badge--soon">Próxima fecha por anunciar</span></p>
+        <p>Una mirada a nuestra cocina: cómo preparamos la masa, armamos una Deep Dish y la llevamos al horno. Para quienes quieren saber qué pasa antes de que la pizza llegue a la mesa.</p>
+        <h3>Cómo enterarte de la próxima</h3>
+        <p>Publicamos las nuevas fechas en nuestras redes. También puedes preguntar en el restaurante o al <a href="tel:+525589567767">55 8956 7767</a>.</p>
+      </div>
+      <footer class="modal__foot">
+        <form method="dialog"><button class="btn btn--secondary">Cerrar</button></form>
+        <a class="btn btn--primary" href="#reservaciones#mesa" data-modal-dismiss>Reserva tu mesa</a>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ===================== Plantillas para app.js ===================== -->
+
+  <!-- Tarjeta de producto (P02) -->
+  <template id="tpl-product-card">
+    <article class="product-card">
+      <a class="product-card__media frame frame--4x3" data-slot="media-link" href="#producto" tabindex="-1" aria-hidden="true"></a>
+      <div class="product-card__body">
+        <div class="product-card__badges" data-slot="badges"></div>
+        <h3 class="product-card__title"><a class="product-card__link" data-slot="name" href="#producto"></a></h3>
+        <p class="product-card__desc" data-slot="desc"></p>
+        <div class="product-card__footer">
+          <p class="product-card__price price" data-slot="price"></p>
+          <div class="product-card__actions" data-slot="actions"></div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <!-- Foto pendiente -->
+  <template id="tpl-photo-fallback">
+    <span class="photo-fallback">
+      <svg class="icon photo-fallback__icon" aria-hidden="true"><use href="#i-camera"/></svg>
+      <span class="photo-fallback__text">Fotografía pendiente</span>
+    </span>
+  </template>
+
+  <!-- Etiquetas de atributo -->
+  <template id="tpl-tag-vegetariano"><span class="tag tag--veg"><svg class="icon icon--xs" aria-hidden="true"><use href="#i-leaf"/></svg>Vegetariano</span></template>
+  <template id="tpl-tag-picante"><span class="tag tag--hot"><svg class="icon icon--xs" aria-hidden="true"><use href="#i-flame"/></svg>Picante</span></template>
+  <template id="tpl-tag-ninos"><span class="tag tag--kids"><svg class="icon icon--xs" aria-hidden="true"><use href="#i-smile"/></svg>Para niños</span></template>
+
+  <!-- Insignias de estado -->
+  <template id="tpl-badge-demo"><span class="badge badge--demo">Disponible en demo</span></template>
+  <template id="tpl-badge-pending"><span class="badge badge--pending">Disponibilidad online por confirmar</span></template>
+  <template id="tpl-badge-browse"><span class="badge badge--browse">Solo consulta en restaurante</span></template>
+
+  <!-- Topping (P03) -->
+  <template id="tpl-topping">
+    <label class="check-chip">
+      <input type="checkbox" name="toppings">
+      <span class="check-chip__box" aria-hidden="true"><svg class="icon icon--xs"><use href="#i-check"/></svg></span>
+      <span class="check-chip__label" data-slot="label"></span>
+      <span class="check-chip__price" data-slot="price"></span>
+    </label>
+  </template>
+
+  <!-- Línea de carrito (P04) -->
+  <template id="tpl-cart-line">
+    <li class="cart-line">
+      <div class="cart-line__thumb frame frame--4x3" data-slot="thumb"></div>
+      <div class="cart-line__info">
+        <h3 class="cart-line__name" data-slot="name"></h3>
+        <p class="cart-line__variant" data-slot="variant"></p>
+        <p class="cart-line__extras" data-slot="extras"></p>
+        <p class="cart-line__notes" data-slot="notes"></p>
+        <p class="cart-line__unit" data-slot="unit"></p>
+        <div class="cart-line__actions">
+          <button type="button" class="link-btn" data-action="edit">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-edit"/></svg>
+            Editar
+          </button>
+          <button type="button" class="link-btn link-btn--danger" data-action="remove">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-trash"/></svg>
+            Eliminar
+          </button>
+        </div>
+      </div>
+      <div class="cart-line__side">
+        <div class="stepper stepper--sm">
+          <button type="button" class="stepper__btn" data-action="dec" aria-label="Disminuir cantidad">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-minus"/></svg>
+          </button>
+          <span class="stepper__value" data-slot="qty" aria-live="polite"></span>
+          <button type="button" class="stepper__btn" data-action="inc" aria-label="Aumentar cantidad">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+        <p class="cart-line__total price" data-slot="total"></p>
+      </div>
+    </li>
+  </template>
+
+  <!-- Venta cruzada (P04) -->
+  <template id="tpl-crosssell">
+    <article class="xsell-card">
+      <div class="xsell-card__media frame frame--4x3" data-slot="media"></div>
+      <div class="xsell-card__body">
+        <h3 class="xsell-card__name" data-slot="name"></h3>
+        <p class="xsell-card__price price" data-slot="price"></p>
+        <button type="button" class="btn btn--secondary btn--sm btn--block js-add-to-cart" data-slot="add">Agregar al carrito</button>
+      </div>
+    </article>
+  </template>
+
+  <!-- Línea compacta (checkout y recibo) -->
+  <template id="tpl-mini-line">
+    <li class="mini-line">
+      <span class="mini-line__qty" data-slot="qty"></span>
+      <span class="mini-line__info">
+        <span class="mini-line__name" data-slot="name"></span>
+        <span class="mini-line__variant" data-slot="variant"></span>
+      </span>
+      <span class="mini-line__total" data-slot="total"></span>
+    </li>
+  </template>
+
+  <!-- Fila de resultado (reservación / evento) -->
+  <template id="tpl-result-row">
+    <div class="result-card__row"><dt data-slot="term"></dt><dd data-slot="value"></dd></div>
+  </template>
+
+  <!-- Aviso emergente -->
+  <template id="tpl-toast">
+    <div class="toast">
+      <svg class="icon icon--sm toast__icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+      <p class="toast__msg" data-slot="msg">Agregado al carrito</p>
+      <a class="toast__link" href="#carrito">Ver carrito</a>
+      <button type="button" class="toast__close" aria-label="Cerrar aviso">
+        <svg class="icon icon--sm" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </template>
+
+</body>
+</html>
