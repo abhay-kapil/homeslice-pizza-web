@@ -414,7 +414,7 @@ const HS_DATA = (() => {
      --------------------------------------------------------------- */
   const RAW_PRODUCTS = [
     /* ---------- Pizzas (Chicago 15/30 cm · New York 26/50 cm) ---------- */
-    /* P01, P03, P04 y P07–P11 usan la misma foto en ambos estilos (decisión del cliente);
+    /* P01, P03–P05 y P07–P11 usan la misma foto en ambos estilos (decisión del cliente);
        app.js la rotula como «fotografía de referencia» en el detalle. */
     {
       id: 'P01', type: 'pizza', name: 'The Original Pull',
@@ -447,7 +447,7 @@ const HS_DATA = (() => {
       desc: 'Cargada de carnes, para llegar con hambre y salir contento.',
       ingredients: null,
       prices: { chica: 188, grande: 575 },
-      photos: { CH: ASSETS.menu.P05_CH }
+      photos: { CH: ASSETS.menu.P05_CH, NY: ASSETS.menu.P05_CH }
     },
     {
       id: 'P06', type: 'pizza', name: 'Basil Bomb',
