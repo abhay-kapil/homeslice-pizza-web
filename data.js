@@ -8,7 +8,7 @@ const HS_DATA = (() => {
   'use strict';
 
   /* ---------------------------------------------------------------
-     1. Recursos locales (102 fotografías + logotipo)
+     1. Recursos locales (106 fotografías + logotipo)
      Las rutas se guardan con su nombre de archivo exacto; app.js
      las codifica con encodeURI() al asignarlas a <img>.
      --------------------------------------------------------------- */
@@ -30,7 +30,7 @@ const HS_DATA = (() => {
     menu: {
       P02_CH: 'assets/menu/Pizza peperonni.png',
       P02_NY: 'assets/menu/Pizza.png',
-      P05_CH: 'assets/menu/Chicago food.png',
+      P05_CH: 'assets/menu/Meaty Loaded.jpg',
       P06_NY: 'assets/menu/New york pizza.png',
       E06: 'assets/menu/Boneless.png',
       S03: 'assets/menu/HomeSlice salad.png',
@@ -134,7 +134,12 @@ const HS_DATA = (() => {
       R07: 'assets/menu/Pane Dolce.jpg',
       R08: 'assets/menu/Jugo de Naranja.jpg',
       R09: 'assets/menu/Machiato.jpg',
-      R10: 'assets/menu/Mimosa.jpg'
+      R10: 'assets/menu/Mimosa.jpg',
+
+      /* Segunda entrega */
+      A05: 'assets/menu/Artesanal Lager.jpg',
+      A07: 'assets/menu/Artesanal Amber Ale.jpg',
+      V04: 'assets/menu/Copa de vino espumoso.jpg'
     }
   };
 
@@ -241,7 +246,11 @@ const HS_DATA = (() => {
     'assets/menu/Pane Dolce.jpg',
     'assets/menu/Jugo de Naranja.jpg',
     'assets/menu/Machiato.jpg',
-    'assets/menu/Mimosa.jpg'
+    'assets/menu/Mimosa.jpg',
+    'assets/menu/Meaty Loaded.jpg',
+    'assets/menu/Artesanal Lager.jpg',
+    'assets/menu/Artesanal Amber Ale.jpg',
+    'assets/menu/Copa de vino espumoso.jpg'
   ];
 
   /* ---------------------------------------------------------------
@@ -405,11 +414,13 @@ const HS_DATA = (() => {
      --------------------------------------------------------------- */
   const RAW_PRODUCTS = [
     /* ---------- Pizzas (Chicago 15/30 cm · New York 26/50 cm) ---------- */
+    /* P01, P03, P04 y P07–P11 usan la misma foto en ambos estilos (decisión del cliente);
+       app.js la rotula como «fotografía de referencia» en el detalle. */
     {
       id: 'P01', type: 'pizza', name: 'The Original Pull',
       desc: 'La clásica de la casa, con ese queso que se estira en cada rebanada.',
       ingredients: null,
-      prices: { chica: 130, grande: 440 }, photos: { CH: ASSETS.menu.P01_CH }
+      prices: { chica: 130, grande: 440 }, photos: { CH: ASSETS.menu.P01_CH, NY: ASSETS.menu.P01_CH }
     },
     {
       id: 'P02', type: 'pizza', name: 'Pepperoni Lovers',
@@ -422,13 +433,13 @@ const HS_DATA = (() => {
       id: 'P03', type: 'pizza', name: 'Xtreme Supreme',
       desc: 'Nuestra pizza más cargada, con una mezcla generosa de carnes y vegetales.',
       ingredients: null,
-      prices: { chica: 188, grande: 575 }, photos: { NY: ASSETS.menu.P03_NY }
+      prices: { chica: 188, grande: 575 }, photos: { CH: ASSETS.menu.P03_NY, NY: ASSETS.menu.P03_NY }
     },
     {
       id: 'P04', type: 'pizza', name: 'Cheesy Legend',
       desc: 'Para fans del queso: una pizza vegetariana con queso fundido de orilla a orilla.',
       ingredients: null,
-      prices: { chica: 179, grande: 530 }, photos: { NY: ASSETS.menu.P04_NY },
+      prices: { chica: 179, grande: 530 }, photos: { CH: ASSETS.menu.P04_NY, NY: ASSETS.menu.P04_NY },
       extras: [{ id: 'dedos-queso', label: '5 dedos de queso', price: 90 }]
     },
     {
@@ -449,31 +460,31 @@ const HS_DATA = (() => {
       id: 'P07', type: 'pizza', name: 'Signature Hot Honey',
       desc: 'La firma de la casa: el contraste entre lo dulce de la miel y un toque picante.',
       ingredients: null,
-      prices: { chica: 188, grande: 575 }, photos: { CH: ASSETS.menu.P07_CH }
+      prices: { chica: 188, grande: 575 }, photos: { CH: ASSETS.menu.P07_CH, NY: ASSETS.menu.P07_CH }
     },
     {
       id: 'P08', type: 'pizza', name: 'La Chilanga',
       desc: 'Un guiño a la Ciudad de México en formato pizza, con sabores bien chilangos.',
       ingredients: null,
-      prices: { chica: 188, grande: 575 }, photos: { NY: ASSETS.menu.P08_NY }
+      prices: { chica: 188, grande: 575 }, photos: { CH: ASSETS.menu.P08_NY, NY: ASSETS.menu.P08_NY }
     },
     {
       id: 'P09', type: 'pizza', name: 'La Nonna',
       desc: 'Inspirada en la cocina de la abuela italiana: sabores clásicos y reconfortantes.',
       ingredients: null,
-      prices: { chica: 192, grande: 620 }, photos: { NY: ASSETS.menu.P09_NY }
+      prices: { chica: 192, grande: 620 }, photos: { CH: ASSETS.menu.P09_NY, NY: ASSETS.menu.P09_NY }
     },
     {
       id: 'P10', type: 'pizza', name: 'The GOAT',
       desc: 'Una de las consentidas de la casa, a la altura de su nombre.',
       ingredients: null,
-      prices: { chica: 179, grande: 530 }, photos: { NY: ASSETS.menu.P10_NY }
+      prices: { chica: 179, grande: 530 }, photos: { CH: ASSETS.menu.P10_NY, NY: ASSETS.menu.P10_NY }
     },
     {
       id: 'P11', type: 'pizza', name: 'Sticky BBQ',
       desc: 'Salsa BBQ pegajosa con un toque picante, de las que se quedan en los dedos.',
       ingredients: null,
-      prices: { chica: 197, grande: 638 }, photos: { CH: ASSETS.menu.P11_CH }
+      prices: { chica: 197, grande: 638 }, photos: { CH: ASSETS.menu.P11_CH, NY: ASSETS.menu.P11_CH }
     },
 
     /* ---------- Arma tu pizza ---------- */
@@ -652,7 +663,7 @@ const HS_DATA = (() => {
     { id: 'V01', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Copa de vino tinto', price: 125, photo: ASSETS.menu.V01, desc: 'Pregunta por la etiqueta disponible en el restaurante.', ingredients: null },
     { id: 'V02', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Copa de vino blanco', price: 125, photo: ASSETS.menu.V02, desc: 'Pregunta por la etiqueta disponible en el restaurante.', ingredients: null },
     { id: 'V03', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Copa de vino rosado', price: 125, photo: ASSETS.menu.V03, desc: 'Pregunta por la etiqueta disponible en el restaurante.', ingredients: null },
-    { id: 'V04', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Copa de vino espumoso', price: 150, desc: 'Pregunta por la etiqueta disponible en el restaurante.', ingredients: null },
+    { id: 'V04', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Copa de vino espumoso', price: 150, photo: ASSETS.menu.V04, desc: 'Pregunta por la etiqueta disponible en el restaurante.', ingredients: null },
     { id: 'V05', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Botella de vino tinto', price: 550, photo: ASSETS.menu.V05, desc: 'Ideal para compartir con pizza. Pregunta por las etiquetas disponibles.', ingredients: null },
     { id: 'V06', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Botella de vino blanco', price: 520, photo: ASSETS.menu.V06, desc: 'Pregunta por las etiquetas disponibles en el restaurante.', ingredients: null },
     { id: 'V07', type: 'item', category: 'bebidas', group: 'Vinos', name: 'Botella de vino rosado', price: 520, photo: ASSETS.menu.V07, desc: 'Pregunta por las etiquetas disponibles en el restaurante.', ingredients: null },
@@ -671,9 +682,9 @@ const HS_DATA = (() => {
     { id: 'A02', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Pale Ale artesanal', price: 170, photo: ASSETS.menu.A02, priceNote: 'Precio de referencia', desc: 'Equilibrada, ligera y fácil de tomar.', ingredients: null },
     { id: 'A03', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Stout artesanal', price: 170, photo: ASSETS.menu.A03, priceNote: 'Precio de referencia', desc: 'Oscura, con notas de café tostado y chocolate.', ingredients: null },
     { id: 'A04', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Porter artesanal', price: 170, photo: ASSETS.menu.A04, priceNote: 'Precio de referencia', desc: 'Maltosa y oscura, con toques de caramelo.', ingredients: null },
-    { id: 'A05', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Lager artesanal', price: 170, priceNote: 'Precio de referencia', desc: 'Limpia, refrescante y ligera.', ingredients: null },
+    { id: 'A05', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Lager artesanal', price: 170, photo: ASSETS.menu.A05, priceNote: 'Precio de referencia', desc: 'Limpia, refrescante y ligera.', ingredients: null },
     { id: 'A06', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Pilsner artesanal', price: 170, photo: ASSETS.menu.A06, priceNote: 'Precio de referencia', desc: 'Dorada, crujiente y de final seco.', ingredients: null },
-    { id: 'A07', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Amber Ale artesanal', price: 170, priceNote: 'Precio de referencia', desc: 'Color ámbar, con notas de caramelo y malta.', ingredients: null },
+    { id: 'A07', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Amber Ale artesanal', price: 170, photo: ASSETS.menu.A07, priceNote: 'Precio de referencia', desc: 'Color ámbar, con notas de caramelo y malta.', ingredients: null },
     { id: 'A08', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Weizen artesanal', price: 170, photo: ASSETS.menu.A08, priceNote: 'Precio de referencia', desc: 'Cerveza de trigo, suave y con notas frutales.', ingredients: null },
     { id: 'A09', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Witbier artesanal', price: 170, photo: ASSETS.menu.A09, priceNote: 'Precio de referencia', desc: 'De trigo, con cáscara de naranja y especias suaves.', ingredients: null },
     { id: 'A10', type: 'item', category: 'bebidas', group: 'Cerveza artesanal', name: 'Saison artesanal', price: 170, photo: ASSETS.menu.A10, priceNote: 'Precio de referencia', desc: 'Estilo de granja belga, seco y especiado.', ingredients: null },

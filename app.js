@@ -1055,7 +1055,10 @@
       media.replaceChildren(mediaNode(p, ctx.style, alt, { eager: true }));
       media.dataset.src = src || 'fallback';
     }
-    byId('product-media-caption').textContent = isPizzaLike(p) && src ? `Fotografía del estilo ${STYLES[ctx.style].label}` : '';
+    const sharedPhoto = isPizzaLike(p) && p.photos && p.photos.CH && p.photos.CH === p.photos.NY;
+    byId('product-media-caption').textContent = !isPizzaLike(p) || !src ? ''
+      : sharedPhoto ? 'Fotografía de referencia: la presentación cambia según el estilo.'
+      : `Fotografía del estilo ${STYLES[ctx.style].label}`;
 
     const cfg = { id: p.id, size: ctx.size, toppings: [...ctx.toppings], extras: [...ctx.extras] };
     if (purchasable) {
