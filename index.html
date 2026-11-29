@@ -195,6 +195,7 @@
           <div class="hero__copy">
             <h1 class="hero__title" id="hero-title">Inspiración americana. Hecha en México.</h1>
             <p class="hero__lead">Chicago y Nueva York, en el corazón de la Ciudad de México.</p>
+            <p class="hero__status" id="hero-status" role="status" hidden></p>
             <div class="hero__ctas">
               <a class="btn btn--primary btn--lg" href="#menu">Ordena ahora</a>
               <a class="btn btn--secondary btn--lg" href="#reservaciones#mesa">Reserva tu mesa</a>
@@ -214,12 +215,26 @@
               </div>
             </dl>
           </div>
-          <figure class="hero__media">
+          <figure class="hero__media" id="hero-media">
             <div class="frame frame--hero">
               <img src="assets/hero/Deep%20Dish(1).png" alt="Pizza Deep Dish recién horneada, con bordes altos y queso fundido" width="900" height="1200" fetchpriority="high">
+              <span class="hero__sheen" aria-hidden="true"></span>
+            </div>
+            <div class="hero__badge" aria-hidden="true">
+              <svg class="hero__badge-ring" viewBox="0 0 200 200">
+                <defs><path id="hero-badge-path" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/></defs>
+                <text><textPath href="#hero-badge-path" textLength="474" lengthAdjust="spacing">PIZZERÍA ARTESANAL · DEL VALLE SUR · DESDE 2019 ·</textPath></text>
+              </svg>
+              <svg class="icon hero__badge-icon"><use href="#i-slice"/></svg>
             </div>
           </figure>
         </div>
+      </div>
+
+      <!-- Cinta animada con el scroll (decorativa) -->
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee__row" data-fx-marquee="-1"><div class="marquee__track"><span class="marquee__item">Chicago Deep Dish</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg><span class="marquee__item">New York Style</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg><span class="marquee__item">Hecha en México</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg><span class="marquee__item">Pizzería artesanal</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg></div></div>
+        <div class="marquee__row marquee__row--outline" data-fx-marquee="1"><div class="marquee__track"><span class="marquee__item">Del Valle Sur</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg><span class="marquee__item">Desde 2019</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg><span class="marquee__item">Arma tu pizza</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg><span class="marquee__item">Reserva tu mesa</span><svg class="icon marquee__sep"><use href="#i-slice"/></svg></div></div>
       </div>
 
       <div class="checker" aria-hidden="true"></div>
@@ -381,12 +396,52 @@
 
       <!-- 4. Personalización -->
       <section class="build-band" aria-labelledby="arma-title">
+        <img class="build-band__bg" src="assets/hero/Chicago%20pizza.png" alt="" width="900" height="1200" loading="lazy">
         <div class="container build-band__grid">
-          <figure class="build-band__media">
-            <div class="frame frame--tall">
-              <img src="assets/hero/Chicago%20pizza.png" alt="Manos preparando una pizza estilo Chicago en la cocina de HomeSlice" width="900" height="1200" loading="lazy">
+          <div class="pizza-lab on-dark" id="pizza-lab">
+            <div class="pizza-lab__stage">
+              <svg class="pizza-lab__pizza" id="pizza-lab-svg" viewBox="0 0 400 400" role="img" aria-labelledby="pizza-lab-title">
+                <title id="pizza-lab-title">Vista previa de una pizza con los toppings que elijas</title>
+                <defs>
+                  <radialGradient id="pz-crust" cx="50%" cy="46%" r="54%"><stop offset="80%" stop-color="#E6A25A"/><stop offset="100%" stop-color="#B5672A"/></radialGradient>
+                  <radialGradient id="pz-cheese" cx="44%" cy="40%" r="62%"><stop offset="0%" stop-color="#FFE6A0"/><stop offset="100%" stop-color="#F1BA52"/></radialGradient>
+                </defs>
+                <ellipse cx="200" cy="216" rx="188" ry="184" fill="rgba(0,0,0,0.3)"/>
+                <g id="pizza-lab-spin">
+                <circle cx="200" cy="200" r="184" fill="url(#pz-crust)"/>
+                <circle cx="200" cy="200" r="163" fill="#C8341E"/>
+                <path d="M349.2 200.0 C349.9 207.6 347.4 215.4 346.3 223.2 C345.3 230.9 344.5 238.7 342.9 246.4 C341.3 254.2 341.4 263.5 336.7 269.7 C332.0 275.8 320.7 278.2 314.5 283.2 C308.3 288.2 304.5 294.0 299.6 299.6 C294.6 305.1 289.9 310.7 284.8 316.7 C279.6 322.6 275.2 330.8 268.8 335.1 C262.4 339.4 254.0 340.8 246.3 342.6 C238.7 344.4 230.9 344.5 223.1 346.1 C215.4 347.6 207.6 352.7 200.0 351.7 C192.4 350.7 185.0 343.2 177.8 340.2 C170.5 337.2 163.7 335.8 156.5 333.9 C149.3 332.0 142.2 330.3 134.4 328.7 C126.7 327.0 116.9 327.6 109.9 324.0 C103.0 320.4 97.3 313.7 92.7 307.3 C88.1 300.9 86.5 292.2 82.2 285.6 C77.9 279.0 70.0 274.7 67.0 267.8 C64.0 260.9 65.6 251.6 64.4 244.1 C63.2 236.5 61.4 229.5 59.9 222.2 C58.3 214.9 57.2 207.7 55.2 200.0 C53.2 192.3 48.1 183.8 47.9 175.9 C47.8 168.0 50.2 159.5 54.2 152.6 C58.2 145.8 67.5 141.2 72.0 134.8 C76.5 128.3 77.0 119.9 81.4 113.9 C85.9 107.9 93.1 103.8 98.7 98.7 C104.4 93.7 109.5 88.3 115.4 83.6 C121.3 78.8 127.8 75.3 134.0 70.4 C140.1 65.4 145.6 57.7 152.5 53.9 C159.5 50.2 168.0 47.1 175.9 47.7 C183.8 48.3 192.2 56.0 200.0 57.7 C207.8 59.4 215.1 56.9 222.5 57.8 C229.9 58.8 237.1 61.4 244.4 63.3 C251.7 65.3 259.6 66.4 266.5 69.5 C273.5 72.5 279.3 77.6 286.2 81.4 C293.0 85.2 301.2 87.7 307.6 92.4 C314.1 97.0 321.7 102.1 324.8 109.3 C327.9 116.5 324.5 127.9 326.2 135.7 C327.9 143.5 332.3 149.2 335.0 156.1 C337.7 163.1 339.9 170.2 342.2 177.5 C344.6 184.8 348.6 192.4 349.2 200.0 Z" fill="url(#pz-cheese)"/>
+                <g class="pz-bubbles" fill="#FFF1C4" opacity="0.55">
+                  <ellipse cx="150" cy="140" rx="16" ry="9"/><ellipse cx="262" cy="168" rx="12" ry="7"/><ellipse cx="182" cy="262" rx="14" ry="8"/><ellipse cx="270" cy="270" rx="10" ry="6"/><ellipse cx="118" cy="224" rx="11" ry="6"/>
+                </g>
+                <g class="pz-slices" stroke="rgba(120, 45, 20, 0.28)" stroke-width="2.5">
+                  <line x1="200" y1="200" x2="374.5" y2="235.4"/>
+                  <line x1="200" y1="200" x2="298.4" y2="348.4"/>
+                  <line x1="200" y1="200" x2="164.6" y2="374.5"/>
+                  <line x1="200" y1="200" x2="51.6" y2="298.4"/>
+                  <line x1="200" y1="200" x2="25.5" y2="164.6"/>
+                  <line x1="200" y1="200" x2="101.6" y2="51.6"/>
+                  <line x1="200" y1="200" x2="235.4" y2="25.5"/>
+                  <line x1="200" y1="200" x2="348.4" y2="101.6"/>
+                </g>
+                <g id="pizza-lab-toppings"></g>
+                </g>
+              </svg>
             </div>
-          </figure>
+            <div class="pizza-lab__controls" id="pizza-lab-controls" role="group" aria-labelledby="pizza-lab-label" hidden>
+              <p class="pizza-lab__label" id="pizza-lab-label">Pruébala aquí: toca un ingrediente</p>
+              <div class="pizza-lab__chips">
+                  <button type="button" class="lab-chip" data-topping="pepperoni" aria-pressed="false"><span class="lab-chip__dot" style="--c: #A3201A"></span>Pepperoni</button>
+                  <button type="button" class="lab-chip" data-topping="champinones" aria-pressed="false"><span class="lab-chip__dot" style="--c: #D8C3A0"></span>Champiñones</button>
+                  <button type="button" class="lab-chip" data-topping="aceitunas-negras" aria-pressed="false"><span class="lab-chip__dot" style="--c: #2B2522"></span>Aceitunas negras</button>
+                  <button type="button" class="lab-chip" data-topping="jalapeno" aria-pressed="false"><span class="lab-chip__dot" style="--c: #3E8B2C"></span>Jalapeño</button>
+                  <button type="button" class="lab-chip" data-topping="albahaca" aria-pressed="false"><span class="lab-chip__dot" style="--c: #2F7D32"></span>Albahaca</button>
+                  <button type="button" class="lab-chip" data-topping="pina" aria-pressed="false"><span class="lab-chip__dot" style="--c: #F6C443"></span>Piña</button>
+              </div>
+              <p class="pizza-lab__total" id="pizza-lab-total" aria-live="polite">Elige tus toppings favoritos</p>
+              <button type="button" class="pizza-lab__reset" id="pizza-lab-reset" hidden>Quitar toppings</button>
+            </div>
+          </div>
           <div class="build-band__copy on-dark">
             <h2 class="build-band__title" id="arma-title">Tu rebanada. A tu manera.</h2>
             <p class="build-band__lead">Elige entre Chicago o New York, decide el tamaño y suma toppings estándar o premium. El precio se actualiza con cada cambio.</p>
@@ -404,7 +459,7 @@
                 <span class="build-steps__text"><strong>Agrega toppings</strong> 17 estándar y 6 premium para combinar.</span>
               </li>
             </ol>
-            <a class="btn btn--gold btn--lg" href="#producto?id=ARMA">Arma tu pizza</a>
+            <a class="btn btn--gold btn--lg" href="#producto?id=ARMA" id="pizza-lab-cta">Arma tu pizza</a>
           </div>
         </div>
       </section>
@@ -413,8 +468,11 @@
       <section class="section" aria-labelledby="exp-home-title">
         <div class="container exp-home">
           <figure class="exp-home__media">
-            <div class="frame frame--4x3">
-              <img src="assets/hero/Chicago%20cdmx.png" alt="Ambiente nocturno en HomeSlice Pizza, Ciudad de México" width="900" height="1200" loading="lazy">
+            <div class="frame frame--4x3 exp-stack" id="exp-stack">
+              <img class="exp-stack__img is-active" data-exp="craft-beer" src="assets/hero/Chicago%20cdmx.png" alt="Ambiente nocturno en HomeSlice Pizza, Ciudad de México" width="900" height="1200" loading="lazy">
+              <img class="exp-stack__img" data-exp="drink-draw" src="assets/hero/Aesthetic.png" alt="" width="900" height="1200" loading="lazy">
+              <img class="exp-stack__img" data-exp="notte-vino" src="assets/hero/Aesthetic_.png" alt="" width="900" height="1200" loading="lazy">
+              <img class="exp-stack__img" data-exp="behind-slice" src="assets/hero/Chicago%20pizza.png" alt="" width="900" height="1200" loading="lazy">
             </div>
           </figure>
           <div class="exp-home__copy">
@@ -423,34 +481,34 @@
               <p class="section-head__lead">Noches temáticas para reunirse alrededor de la mesa. Estas son algunas de las que hemos organizado.</p>
             </header>
             <ul class="exp-list" role="list">
-              <li class="exp-list__item">
+              <li class="exp-list__item" data-exp="drink-draw">
                 <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-pencil"/></svg>
                 <div>
-                  <h3 class="exp-list__name">Drink &amp; Draw</h3>
+                  <h3 class="exp-list__name"><button type="button" class="exp-list__btn" data-modal-open="modal-exp-drink-draw">Drink &amp; Draw</button></h3>
                   <p class="exp-list__desc">Dibujar en buena compañía, con algo rico para beber.</p>
                 </div>
                 <span class="badge badge--past">Experiencia anterior</span>
               </li>
-              <li class="exp-list__item">
+              <li class="exp-list__item" data-exp="notte-vino">
                 <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-glass"/></svg>
                 <div>
-                  <h3 class="exp-list__name">Notte de Vino</h3>
+                  <h3 class="exp-list__name"><button type="button" class="exp-list__btn" data-modal-open="modal-exp-notte-vino">Notte de Vino</button></h3>
                   <p class="exp-list__desc">Una noche dedicada al vino y a sus mejores maridajes.</p>
                 </div>
                 <span class="badge badge--past">Experiencia anterior</span>
               </li>
-              <li class="exp-list__item">
+              <li class="exp-list__item" data-exp="craft-beer">
                 <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-beer"/></svg>
                 <div>
-                  <h3 class="exp-list__name">Craft Beer Tasting</h3>
+                  <h3 class="exp-list__name"><button type="button" class="exp-list__btn" data-modal-open="modal-exp-craft-beer">Craft Beer Tasting</button></h3>
                   <p class="exp-list__desc">Cata de cerveza artesanal para descubrir estilos y aromas.</p>
                 </div>
                 <span class="badge badge--past">Experiencia anterior</span>
               </li>
-              <li class="exp-list__item">
+              <li class="exp-list__item" data-exp="behind-slice">
                 <svg class="icon exp-list__icon" aria-hidden="true"><use href="#i-chef"/></svg>
                 <div>
-                  <h3 class="exp-list__name">Behind The Slice</h3>
+                  <h3 class="exp-list__name"><button type="button" class="exp-list__btn" data-modal-open="modal-exp-behind-slice">Behind The Slice</button></h3>
                   <p class="exp-list__desc">Una mirada a nuestra cocina, de la masa al horno.</p>
                 </div>
                 <span class="badge badge--past">Experiencia anterior</span>
@@ -485,11 +543,12 @@
               </div>
             </dl>
           </div>
-          <div class="philosophy__media">
-            <figure class="frame frame--tall philosophy__img-a">
+          <div class="philosophy__media" id="philosophy-media">
+            <span class="philosophy__year" aria-hidden="true" data-fx-parallax="-0.22">2019</span>
+            <figure class="frame frame--tall philosophy__img-a" data-fx-parallax="0.06">
               <img src="assets/hero/Aesthetic(1).png" alt="Interior de HomeSlice Pizza con mesas listas para recibir invitados" width="900" height="1200" loading="lazy">
             </figure>
-            <figure class="frame frame--4x3 philosophy__img-b">
+            <figure class="frame frame--4x3 philosophy__img-b" data-fx-parallax="-0.12">
               <img src="assets/hero/Friends.png" alt="Grupo de amigos compartiendo pizza en HomeSlice" width="900" height="1200" loading="lazy">
             </figure>
           </div>

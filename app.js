@@ -870,11 +870,16 @@
     const style = (editing && editing.style) || (STYLES[styleParam] ? styleParam : 'CH');
     const size = (editing && editing.size) || (SIZES.includes(sizeParam) ? sizeParam : 'chica');
 
+    /* Toppings elegidos en el laboratorio de pizza del inicio (#producto?id=ARMA&toppings=a,b) */
+    const toppingsParam = isPizzaLike(p) && !editing
+      ? (params.get('toppings') || '').split(',').filter((t) => TOPPING_INDEX.has(t))
+      : [];
+
     state.product = {
       p,
       style: isPizzaLike(p) ? style : null,
       size: isPizzaLike(p) ? size : null,
-      toppings: new Set(editing ? editing.toppings : []),
+      toppings: new Set(editing ? editing.toppings : toppingsParam),
       extras: new Set(editing ? editing.extras : []),
       qty: editing ? editing.qty : 1,
       notes: editing ? editing.notes : '',
@@ -1999,6 +2004,500 @@
     bindReservations();
     prepareReservations();
     handleRoute({ initial: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+/* =================================================================
+   Efectos del inicio (P01)
+   · Entrada del hero, sello y cinta ligados al scroll, inclinación 3D,
+     botones magnéticos, paralaje y laboratorio de pizza interactivo.
+   · Sin reproducción automática en bucle: todo responde al scroll,
+     al cursor o a un toque. Con «reducir movimiento» no se anima nada.
+   ================================================================= */
+(() => {
+  'use strict';
+
+  const D = window.HS_DATA;
+  const home = document.getElementById('screen-inicio');
+  if (!D || !home) return;
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const byId = (id) => document.getElementById(id);
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const root = document.documentElement;
+  const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const fineQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const motionOn = () => !reduceQuery.matches;
+  const canHover = () => motionOn() && fineQuery.matches;
+  const isHome = () => document.body.dataset.route === 'inicio';
+  const money = (n) => `$${new Intl.NumberFormat('es-MX').format(n)} MXN`;
+  const listFmt = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
+
+  /* ---------- Movimiento permitido ---------- */
+  function syncMotion() {
+    root.classList.toggle('fx', motionOn());
+    if (!motionOn()) {
+      $$('[data-fx-parallax]').forEach((el) => el.style.removeProperty('--py'));
+      $$('[data-fx-marquee]').forEach((el) => { el.style.transform = ''; });
+      const spin = byId('pizza-lab-spin');
+      if (spin) spin.removeAttribute('transform');
+      const ring = $('.hero__badge-ring');
+      if (ring) ring.style.removeProperty('--spin');
+    }
+  }
+  syncMotion();
+  if (reduceQuery.addEventListener) reduceQuery.addEventListener('change', () => { syncMotion(); update(); });
+
+  /* ---------- 1. Abierto ahora (hora de la Ciudad de México) ---------- */
+  const toMin = (hhmm) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  function mexicoCityNow() {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Mexico_City', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(new Date());
+    const get = (type) => parts.find((p) => p.type === type).value;
+    const days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const hour = Number(get('hour')) % 24;
+    return { day: days[get('weekday')], minutes: hour * 60 + Number(get('minute')) };
+  }
+
+  function renderOpenStatus() {
+    const el = byId('hero-status');
+    if (!el) return;
+    const { day, minutes } = mexicoCityNow();
+    const hours = D.RESTAURANT.hours;
+    const open = toMin(hours.open);
+    const close = toMin(hours.close[day]);
+    const isOpen = minutes >= open && minutes < close;
+    let label;
+    let detail;
+    if (isOpen) {
+      label = 'Abierto ahora';
+      detail = `cierra a las ${hours.close[day]}`;
+    } else if (minutes < open) {
+      label = 'Cerrado';
+      detail = `abre hoy a las ${hours.open}`;
+    } else {
+      label = 'Cerrado';
+      detail = `abre mañana a las ${hours.open}`;
+    }
+    const dot = document.createElement('span');
+    dot.className = 'hero__status-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    const strong = document.createElement('strong');
+    strong.textContent = label;
+    text.append(strong, ` · ${detail}`);
+    el.replaceChildren(dot, text);
+    el.classList.toggle('is-open', isOpen);
+    el.hidden = false;
+
+    /* Día de hoy en las tablas de horario (lun–jue, vie–sáb, dom) */
+    const rowIndex = day === 0 ? 2 : day <= 4 ? 0 : 1;
+    $$('.hours-table tbody').forEach((tbody) => {
+      $$('tr', tbody).forEach((tr, i) => {
+        tr.classList.toggle('is-today', i === rowIndex);
+        const th = $('th', tr);
+        let tag = $('.hours-today', th);
+        if (i === rowIndex && !tag) {
+          tag = document.createElement('span');
+          tag.className = 'hours-today';
+          tag.textContent = 'Hoy';
+          th.append(tag);
+        } else if (i !== rowIndex && tag) {
+          tag.remove();
+        }
+      });
+    });
+  }
+
+  /* ---------- 2. Entrada del hero ---------- */
+  function splitHeadline() {
+    const h1 = byId('hero-title');
+    if (!h1 || h1.dataset.split) return;
+    const words = h1.textContent.trim().split(/\s+/);
+    h1.textContent = '';
+    words.forEach((word, i) => {
+      const outer = document.createElement('span');
+      outer.className = 'hero__word';
+      const inner = document.createElement('span');
+      inner.textContent = word;
+      inner.style.setProperty('--i', String(i));
+      outer.append(inner);
+      h1.append(outer);
+      if (i < words.length - 1) h1.append(' ');
+    });
+    h1.dataset.split = '1';
+  }
+
+  function playIntro() {
+    const hero = $('.hero', home);
+    if (!hero || !motionOn() || !isHome()) return;
+    hero.classList.add('fx-intro');
+    window.setTimeout(() => hero.classList.remove('fx-intro'), 2400);
+  }
+
+  /* ---------- 3. Inclinación 3D, foco de luz y botones magnéticos ---------- */
+  function bindTilt(el, target, max, withSheen) {
+    if (!el || !target) return;
+    el.addEventListener('pointermove', (e) => {
+      if (!canHover()) return;
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      target.style.setProperty('--ry', `${(px * max * 2).toFixed(2)}deg`);
+      target.style.setProperty('--rx', `${(-py * max * 2).toFixed(2)}deg`);
+      if (withSheen) {
+        el.style.setProperty('--sx', `${((px + 0.5) * 100).toFixed(1)}%`);
+        el.style.setProperty('--sy', `${((py + 0.5) * 100).toFixed(1)}%`);
+        el.classList.add('is-tilting');
+      }
+    });
+    el.addEventListener('pointerleave', () => {
+      target.style.removeProperty('--rx');
+      target.style.removeProperty('--ry');
+      el.classList.remove('is-tilting');
+    });
+  }
+
+  function bindPointerEffects() {
+    const heroMedia = byId('hero-media');
+    bindTilt(heroMedia, heroMedia && $('.frame--hero', heroMedia), 5, true);
+    $$('.style-card', home).forEach((card) => bindTilt(card, card, 3, false));
+
+    $$('.hero__ctas .btn', home).forEach((btn) => {
+      btn.addEventListener('pointermove', (e) => {
+        if (!canHover()) return;
+        const r = btn.getBoundingClientRect();
+        btn.style.setProperty('--mgx', `${((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1)}px`);
+        btn.style.setProperty('--mgy', `${((e.clientY - r.top - r.height / 2) * 0.32).toFixed(1)}px`);
+      });
+      btn.addEventListener('pointerleave', () => {
+        btn.style.removeProperty('--mgx');
+        btn.style.removeProperty('--mgy');
+      });
+    });
+
+    $$('.category-card', home).forEach((card) => {
+      card.addEventListener('pointermove', (e) => {
+        if (!canHover()) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
+    });
+  }
+
+  /* ---------- 4. Conteo de opciones por categoría ---------- */
+  function renderCategoryCounts() {
+    const products = D.PRODUCTS;
+    const pizzas = products.filter((p) => p.type === 'pizza').length;
+    const toppings = D.TOPPINGS.estandar.length + D.TOPPINGS.premium.length;
+    const byCategory = (cat) => products.filter((p) => p.category === cat).length;
+    $$('.category-card', home).forEach((card) => {
+      const href = card.getAttribute('href') || '';
+      const cat = href.includes('id=ARMA') ? 'arma' : new URLSearchParams(href.split('?')[1] || '').get('cat');
+      let text = '';
+      if (cat === 'deep-dish' || cat === 'new-york') text = `${pizzas} pizzas`;
+      else if (cat === 'arma') text = `${toppings} toppings`;
+      else if (cat) text = `${byCategory(cat)} opciones`;
+      if (!text || $('.category-card__count', card)) return;
+      const tag = document.createElement('span');
+      tag.className = 'category-card__count';
+      tag.textContent = text;
+      $('.category-card__body', card).append(tag);
+    });
+  }
+
+  /* ---------- 5. Diámetros que crecen al aparecer ---------- */
+  function observeSizeScales() {
+    const scales = $$('.size-scale', home);
+    let i = 0;
+    scales.forEach((scale) => $$('.size-scale__disc', scale).forEach((disc) => disc.style.setProperty('--i', String(i++))));
+    if (!('IntersectionObserver' in window)) {
+      scales.forEach((s) => s.classList.add('is-in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        scales.forEach((s) => s.classList.add('is-in'));
+        io.disconnect();
+      });
+    }, { threshold: 0.35 });
+    scales.forEach((s) => io.observe(s));
+  }
+
+  /* ---------- 6. Experiencias: la foto sigue a la fila activa ---------- */
+  function bindExperienceSwap() {
+    const stack = byId('exp-stack');
+    if (!stack) return;
+    const items = $$('.exp-list__item[data-exp]', home);
+    const activate = (li) => {
+      $$('.exp-stack__img', stack).forEach((img) => img.classList.toggle('is-active', img.dataset.exp === li.dataset.exp));
+      items.forEach((x) => x.classList.toggle('is-active', x === li));
+    };
+    items.forEach((li) => {
+      li.addEventListener('pointerenter', () => activate(li));
+      li.addEventListener('focusin', () => activate(li));
+    });
+  }
+
+  /* ---------- 7. Laboratorio de pizza ---------- */
+  const LAB = {
+    pepperoni: { count: 9, seed: 11 },
+    champinones: { count: 7, seed: 23 },
+    'aceitunas-negras': { count: 9, seed: 37 },
+    jalapeno: { count: 8, seed: 41 },
+    albahaca: { count: 6, seed: 53 },
+    pina: { count: 7, seed: 67 }
+  };
+
+  const el = (tag, attrs, parent) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+    if (parent) parent.append(node);
+    return node;
+  };
+
+  const SHAPES = {
+    pepperoni(g) {
+      el('circle', { r: 17, fill: '#A3201A' }, g);
+      el('circle', { r: 16, fill: 'none', stroke: '#7E150F', 'stroke-width': 2 }, g);
+      [[-6, -4], [5, 3], [-2, 8], [7, -7]].forEach(([x, y]) => el('circle', { cx: x, cy: y, r: 2.2, fill: '#6B110B', opacity: 0.55 }, g));
+      el('ellipse', { cx: -5, cy: -8, rx: 6, ry: 3, fill: '#FFFFFF', opacity: 0.18 }, g);
+    },
+    champinones(g) {
+      el('path', { d: 'M-15 3 C-15 -13 15 -13 15 3 Z', fill: '#D8C3A0', stroke: '#8B6E4C', 'stroke-width': 1.5 }, g);
+      el('rect', { x: -5, y: 1, width: 10, height: 12, rx: 3, fill: '#EADBC0', stroke: '#8B6E4C', 'stroke-width': 1.2 }, g);
+      el('path', { d: 'M-12 3 H12', stroke: '#8B6E4C', 'stroke-width': 1.2 }, g);
+    },
+    'aceitunas-negras'(g) {
+      el('circle', { r: 8.5, fill: '#2B2522' }, g);
+      el('circle', { r: 3.8, fill: '#B3311E' }, g);
+      el('circle', { cx: -3, cy: -4, r: 1.8, fill: '#FFFFFF', opacity: 0.25 }, g);
+    },
+    jalapeno(g) {
+      el('circle', { r: 10.5, fill: '#3E8B2C', stroke: '#2C6B1F', 'stroke-width': 1.2 }, g);
+      el('circle', { r: 7, fill: '#BFDB8E' }, g);
+      [[0, -3], [2.7, 1.6], [-2.7, 1.6]].forEach(([x, y]) => el('circle', { cx: x, cy: y, r: 1.4, fill: '#F5EDC8' }, g));
+    },
+    albahaca(g) {
+      el('path', { d: 'M0 -17 C12 -9 12 9 0 17 C-12 9 -12 -9 0 -17 Z', fill: '#2F7D32' }, g);
+      el('path', { d: 'M0 -14 V14', stroke: '#1E5B21', 'stroke-width': 1.4 }, g);
+      el('path', { d: 'M-5 -8 C-2 -10 0 -10 2 -9', stroke: '#6FB46F', 'stroke-width': 1.2, fill: 'none', opacity: 0.6 }, g);
+    },
+    pina(g) {
+      el('path', { d: 'M-11 9 L0 -13 L11 9 Q0 14 -11 9 Z', fill: '#F6C443', stroke: '#DA9F1C', 'stroke-width': 1.3 }, g);
+      el('path', { d: 'M-5 4 L0 -6 L5 4', stroke: '#E8AE2A', 'stroke-width': 1.1, fill: 'none' }, g);
+    }
+  };
+
+  /* Posiciones fijas y sin encimarse, generadas con una semilla por ingrediente */
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function layoutPieces() {
+    const placed = [];
+    const layout = {};
+    Object.entries(LAB).forEach(([id, cfg]) => {
+      const rand = seeded(cfg.seed);
+      layout[id] = [];
+      let tries = 0;
+      while (layout[id].length < cfg.count && tries < 4000) {
+        tries += 1;
+        const angle = rand() * Math.PI * 2;
+        const radius = Math.sqrt(rand()) * 122;
+        const x = 200 + Math.cos(angle) * radius;
+        const y = 200 + Math.sin(angle) * radius;
+        const minDist = tries > 2500 ? 18 : 27;
+        if (placed.every(([px, py]) => Math.hypot(px - x, py - y) >= minDist)) {
+          placed.push([x, y]);
+          layout[id].push({ x, y, rot: Math.round(rand() * 360) });
+        }
+      }
+    });
+    return layout;
+  }
+
+  function bindPizzaLab() {
+    const controls = byId('pizza-lab-controls');
+    const layer = byId('pizza-lab-toppings');
+    const total = byId('pizza-lab-total');
+    const reset = byId('pizza-lab-reset');
+    const cta = byId('pizza-lab-cta');
+    const stage = $('.pizza-lab__stage', home);
+    if (!controls || !layer || !total || !cta) return;
+
+    const layout = layoutPieces();
+    const active = new Set();
+    const names = {};
+    D.TOPPINGS.estandar.concat(D.TOPPINGS.premium).forEach((t) => { names[t.id] = t.name; });
+    const price = (id) => {
+      const tier = D.TOPPINGS.premium.some((t) => t.id === id) ? 'premium' : 'estandar';
+      return D.TOPPING_PRICES[tier].chica;
+    };
+
+    function addPieces(id) {
+      layout[id].forEach((pos, i) => {
+        const g = el('g', { class: 'pz-piece is-new', 'data-topping': id, transform: `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)}) rotate(${pos.rot})` }, layer);
+        g.style.setProperty('--d', `${i * 45}ms`);
+        const body = el('g', { class: 'pz-piece__body' }, g);
+        SHAPES[id](body);
+      });
+    }
+
+    function removePieces(id) {
+      $$(`.pz-piece[data-topping="${id}"]`, layer).forEach((g) => {
+        g.classList.remove('is-new');
+        g.classList.add('is-out');
+        window.setTimeout(() => g.remove(), motionOn() ? 200 : 0);
+      });
+    }
+
+    function renderSummary() {
+      const ids = Object.keys(LAB).filter((id) => active.has(id));
+      if (!ids.length) {
+        total.textContent = 'Elige tus toppings favoritos';
+      } else {
+        const sum = ids.reduce((acc, id) => acc + price(id), 0);
+        total.textContent = `${money(sum)} en toppings · pizza chica`;
+      }
+      reset.hidden = ids.length === 0;
+      cta.href = ids.length ? `#producto?id=ARMA&toppings=${ids.join(',')}` : '#producto?id=ARMA';
+      const list = listFmt.format(ids.map((id, i) => (i ? names[id].toLowerCase() : names[id])));
+      cta.setAttribute('aria-label', ids.length ? `Arma tu pizza con ${list}` : 'Arma tu pizza');
+    }
+
+    function bump() {
+      if (!stage || !motionOn()) return;
+      stage.classList.remove('is-bump');
+      void stage.offsetWidth;
+      stage.classList.add('is-bump');
+    }
+
+    controls.addEventListener('click', (e) => {
+      const chip = e.target.closest('.lab-chip');
+      if (!chip) return;
+      const id = chip.dataset.topping;
+      if (active.has(id)) {
+        active.delete(id);
+        removePieces(id);
+        chip.setAttribute('aria-pressed', 'false');
+      } else {
+        active.add(id);
+        addPieces(id);
+        chip.setAttribute('aria-pressed', 'true');
+        window.setTimeout(bump, 420);
+      }
+      renderSummary();
+    });
+
+    reset.addEventListener('click', () => {
+      [...active].forEach((id) => removePieces(id));
+      active.clear();
+      $$('.lab-chip', controls).forEach((chip) => chip.setAttribute('aria-pressed', 'false'));
+      renderSummary();
+      $('.lab-chip', controls).focus();
+    });
+
+    if (stage) stage.addEventListener('animationend', () => stage.classList.remove('is-bump'));
+    controls.hidden = false;
+    renderSummary();
+  }
+
+  /* ---------- 8. Cinta, sello, pizza y paralaje ligados al scroll ---------- */
+  const marquees = $$('[data-fx-marquee]', home).map((row) => ({ row, dir: Number(row.dataset.fxMarquee) || 1, width: 0 }));
+  let marqueeReady = false;
+
+  function setupMarquees() {
+    if (marqueeReady || !isHome()) return;
+    marquees.forEach((m) => {
+      const track = $('.marquee__track', m.row);
+      m.row.querySelectorAll('.marquee__track[data-clone]').forEach((c) => c.remove());
+      m.width = track.getBoundingClientRect().width;
+      if (!m.width) return;
+      const copies = Math.ceil((window.innerWidth * 2) / m.width) + 1;
+      for (let i = 0; i < copies; i += 1) {
+        const clone = track.cloneNode(true);
+        clone.dataset.clone = '1';
+        m.row.append(clone);
+      }
+    });
+    marqueeReady = marquees.every((m) => m.width > 0);
+  }
+
+  const badgeRing = $('.hero__badge-ring', home);
+  const pizzaSpin = byId('pizza-lab-spin');
+  const parallaxGroups = $$('#philosophy-media', home);
+  let ticking = false;
+
+  function update() {
+    ticking = false;
+    const y = window.scrollY;
+    const header = byId('site-header');
+    if (header) header.classList.toggle('is-scrolled', y > 8);
+    if (!isHome() || !motionOn()) return;
+
+    setupMarquees();
+    marquees.forEach((m) => {
+      if (!m.width) return;
+      const offset = (y * 0.55) % m.width;
+      const x = m.dir < 0 ? -offset : offset - m.width;
+      m.row.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+    });
+
+    if (badgeRing) badgeRing.style.setProperty('--spin', `${(y * 0.22).toFixed(1)}deg`);
+    if (pizzaSpin) pizzaSpin.setAttribute('transform', `rotate(${(y * 0.06).toFixed(1)} 200 200)`);
+
+    parallaxGroups.forEach((group) => {
+      const r = group.getBoundingClientRect();
+      if (r.bottom < -300 || r.top > window.innerHeight + 300) return;
+      const distance = r.top + r.height / 2 - window.innerHeight / 2;
+      $$('[data-fx-parallax]', group).forEach((node) => {
+        node.style.setProperty('--py', `${(-distance * Number(node.dataset.fxParallax)).toFixed(1)}px`);
+      });
+    });
+  }
+
+  function requestUpdate() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(update);
+  }
+
+  /* ---------- Arranque ---------- */
+  function init() {
+    renderOpenStatus();
+    window.setInterval(renderOpenStatus, 60000);
+    splitHeadline();
+    playIntro();
+    renderCategoryCounts();
+    bindPointerEffects();
+    observeSizeScales();
+    bindExperienceSwap();
+    bindPizzaLab();
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', () => { marqueeReady = false; requestUpdate(); });
+    window.addEventListener('hashchange', () => window.requestAnimationFrame(requestUpdate));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { marqueeReady = false; requestUpdate(); });
+    requestUpdate();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
