@@ -19,7 +19,7 @@ An academic web prototype for **HomeSlice Pizza**, an independent artisan pizzer
 5. **See the receipt.** You get the demo receipt **Pedido #HS001**.
 6. **Book a table.** In [Reservaciones](https://abhay-kapil.github.io/homeslice-pizza-web/#reservaciones) you can request a table for up to 6 people, look at past events, or ask for a quote for a private event of 20 people or more.
 
-In this demo, eight dishes can go in the cart: Pepperoni Lovers, NYC Arancini, Famous Mozzarella Sticks, Ensalada Goat Cheese, Spaghetti al Pesto, Carrot Cake, Malteada Oreo and Arnold Palmer. The rest of the menu can be browsed and is labelled *Disponibilidad online por confirmar* (online availability to be confirmed) or *Solo consulta en restaurante* (in-restaurant only, for alcohol and brunch).
+**What you can order:** every pizza, starter, salad, pasta and dessert, plus coffee, shakes and soft drinks (50 items). Drinks with alcohol, cocktails and brunch are labelled *Solo consulta en restaurante* (in-restaurant only). You can read about them, but they can't go in the cart. *Arma tu pizza* shows the cost of your toppings, but its base price is confirmed by the restaurant, so it can't be ordered online either.
 
 ---
 
@@ -31,12 +31,12 @@ Tap toppings to see them land on the pizza. The button carries your choice into 
 ![Interactive pizza with toppings](docs/screenshots/02-arma-tu-pizza.jpg)
 
 ### Menu
-Search, 11 categories, filters for vegetarian, spicy and kids, and three availability labels. You can also choose delivery, pickup or browse-only mode.
+Search, 11 categories, and filters for vegetarian, spicy and kids. Each item is labelled orderable or restaurant-only. You can also choose delivery, pickup or browse-only mode.
 
 ![Menu with Deep Dish pizzas](docs/screenshots/03-menu.jpg)
 
-### Pizza builder
-Choose Chicago (15 or 30 cm) or New York (26 or 50 cm), a size, and from 17 standard and 6 premium toppings. The price updates with every change.
+### Product page
+For pizzas, choose Chicago (15 or 30 cm) or New York (26 or 50 cm), a size, and from 17 standard and 6 premium toppings. Other dishes offer their own extras, such as added protein for pasta, and San Pellegrino lets you pick a bottle size. The price updates with every change.
 
 ![Pepperoni Lovers product page](docs/screenshots/04-producto.jpg)
 
@@ -67,7 +67,7 @@ Every screen adapts from 320 px phones to large desktops.
 | | |
 |---|---|
 | **Screens** | Home, Menu, Product, Cart, Checkout, Confirmation, Reservations |
-| **Catalog** | 96 items in 11 categories, 106 photos, prices in MXN |
+| **Catalog** | 96 items in 11 categories (50 orderable online), 106 photos, prices in MXN |
 | **Pizzas** | 11 recipes in two styles, plus build-your-own |
 | **Home page** | Live "open now" label in Mexico City time, scroll-driven text band, 3D photo tilt, pizza playground, parallax |
 | **Accessibility** | WCAG AA contrast, full keyboard use, skip link, visible focus, screen-reader announcements, Escape closes dialogs, motion turns off when the device asks for reduced motion |

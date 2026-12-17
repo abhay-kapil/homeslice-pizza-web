@@ -113,21 +113,28 @@
 
   const toppingPrice = (id, size) => D.TOPPING_PRICES[TOPPING_INDEX.get(id).tier][size];
   const extraFor = (p, id) => p.extras.find((x) => x.id === id);
+  /** Opciones que se pueden pedir en línea (las que llevan alcohol solo se sirven en el restaurante). */
+  const onlineExtras = (p) => p.extras.filter((x) => !x.alcohol);
+  const isOnlineExtra = (p, id) => Boolean(onlineExtras(p).find((x) => x.id === id));
+  /** Presentación elegida (p. ej. botella chica o grande); si no hay una válida, la primera. */
+  const variantFor = (p, id) => (p.variants ? p.variants.find((v) => v.id === id) || p.variants[0] : null);
   const sortToppings = (ids) => [...ids].filter((id) => TOPPING_INDEX.has(id))
     .sort((a, b) => TOPPING_INDEX.get(a).order - TOPPING_INDEX.get(b).order);
 
-  /** Precio unitario de una configuración {id, size, toppings, extras}. */
+  /** Precio unitario de una configuración {id, size, variant, toppings, extras}. */
   function unitPrice(cfg) {
     const p = PRODUCTS.get(cfg.id);
     const extras = (cfg.extras || []).reduce((sum, x) => sum + ((extraFor(p, x) || {}).price || 0), 0);
     const toppings = (cfg.toppings || []).reduce((sum, t) => sum + toppingPrice(t, cfg.size || 'chica'), 0);
     if (p.type === 'pizza') return p.prices[cfg.size] + toppings + extras;
     if (p.type === 'arma') return toppings;
-    return p.price + extras;
+    const base = p.variants ? variantFor(p, cfg.variant).price : p.price;
+    return base + extras;
   }
 
   const variantText = (line) => {
     const p = PRODUCTS.get(line.id);
+    if (p.variants) return variantFor(p, line.variant).label;
     if (!isPizza(p)) return '';
     const st = STYLES[line.style];
     return `${st.label} · ${st.sizes[line.size]} cm`;
@@ -156,6 +163,8 @@
     if (isPizza(p)) {
       const st = STYLES[line.style];
       details.push(st.label, `${st.sizes[line.size]} cm`);
+    } else if (p.variants) {
+      details.push(variantFor(p, line.variant).label);
     }
     details.push(...toppingNames(line), ...extraLabels(line));
     if (line.notes) details.push(`Nota: ${line.notes}`);
@@ -214,6 +223,7 @@
       id: p.id,
       style: null,
       size: null,
+      variant: p.variants ? variantFor(p, raw.variant).id : null,
       toppings: [],
       extras: [],
       notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 200) : '',
@@ -224,7 +234,7 @@
       line.size = SIZES.includes(raw.size) ? raw.size : 'chica';
       line.toppings = sortToppings(new Set(Array.isArray(raw.toppings) ? raw.toppings : []));
     }
-    line.extras = Array.isArray(raw.extras) ? [...new Set(raw.extras)].filter((x) => extraFor(p, x)) : [];
+    line.extras = Array.isArray(raw.extras) ? [...new Set(raw.extras)].filter((x) => isOnlineExtra(p, x)) : [];
     return line;
   }
 
@@ -256,7 +266,7 @@
      4. Carrito: operaciones
      =============================================================== */
   const lineKey = (l) => [
-    l.id, l.style || '', l.size || '',
+    l.id, l.style || '', l.size || '', l.variant || '',
     sortToppings(l.toppings).join(','),
     [...l.extras].sort().join(','),
     (l.notes || '').trim()
@@ -279,11 +289,11 @@
   function addSimple(id) {
     const p = PRODUCTS.get(id);
     if (!p || !isPurchasable(p) || state.orderMode === 'consultar') return;
-    if (isPizzaLike(p)) {
-      navigate(productHref(p.id, 'CH'));
+    if (isPizzaLike(p) || p.variants) {
+      navigate(isPizzaLike(p) ? productHref(p.id, 'CH') : productHref(p.id));
       return;
     }
-    addLine({ lineId: uid(), id: p.id, style: null, size: null, toppings: [], extras: [], notes: '', qty: 1 });
+    addLine({ lineId: uid(), id: p.id, style: null, size: null, variant: null, toppings: [], extras: [], notes: '', qty: 1 });
     toast('Agregado al carrito');
     if (state.route === 'carrito') renderCart();
   }
@@ -665,7 +675,7 @@
     const consult = state.orderMode === 'consultar';
     const fullName = entry.style ? `${p.name}, ${STYLES[entry.style].label}` : p.name;
 
-    if (!consult && isPurchasable(p) && p.type === 'item') {
+    if (!consult && isPurchasable(p) && p.type === 'item' && !p.variants) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn btn--primary js-add-to-cart';
@@ -680,6 +690,9 @@
     if (!consult && ((isPurchasable(p) && isPizza(p)) || p.type === 'arma')) {
       link.className = 'btn btn--primary';
       link.textContent = 'Elegir pizza';
+    } else if (!consult && isPurchasable(p) && p.variants) {
+      link.className = 'btn btn--primary';
+      link.textContent = 'Elegir presentación';
     } else {
       link.className = 'btn btn--secondary';
       link.textContent = 'Ver detalles';
@@ -879,6 +892,7 @@
       p,
       style: isPizzaLike(p) ? style : null,
       size: isPizzaLike(p) ? size : null,
+      variant: p.variants ? variantFor(p, editing && editing.variant).id : null,
       toppings: new Set(editing ? editing.toppings : toppingsParam),
       extras: new Set(editing ? editing.extras : []),
       qty: editing ? editing.qty : 1,
@@ -926,6 +940,10 @@
     } else if (consult) {
       title = 'Estás en modo consulta';
       text = 'Para ordenar, vuelve al menú y elige «Entrega a domicilio» o «Recoger en HomeSlice».';
+    } else if (p.extras.some((x) => x.alcohol)) {
+      const names = p.extras.filter((x) => x.alcohol).map((x) => `«${x.label}» (${plusMoney(x.price)})`);
+      title = 'Algunas opciones solo en restaurante';
+      text = `${capitalize(listFmt.format(names))} lleva alcohol y se sirve únicamente en HomeSlice.`;
     }
     if (!isPurchasable(p) && (p.extras.length || p.variants)) text = `${text} ${optionsInfo(p)}`;
 
@@ -951,9 +969,23 @@
     });
   }
 
+  function renderVariantChoices() {
+    const ctx = state.product;
+    const nodes = ctx.p.variants.map((v) => {
+      const el = clone('tpl-variant');
+      const input = $('input', el);
+      input.value = v.id;
+      input.checked = v.id === ctx.variant;
+      slot(el, 'label').textContent = v.label;
+      slot(el, 'price').textContent = money(v.price);
+      return el;
+    });
+    byId('product-variants-list').replaceChildren(...nodes);
+  }
+
   function renderExtraChoices() {
     const ctx = state.product;
-    const nodes = ctx.p.extras.map((x) => {
+    const nodes = onlineExtras(ctx.p).map((x) => {
       const el = clone('tpl-topping');
       const input = $('input', el);
       input.name = 'extras';
@@ -995,12 +1027,19 @@
       }
     }
 
-    const showExtras = purchasable && p.extras.length > 0;
+    const showVariants = purchasable && Boolean(p.variants);
+    byId('product-variants').hidden = !showVariants;
+    if (showVariants) renderVariantChoices(); else byId('product-variants-list').replaceChildren();
+
+    const showExtras = purchasable && onlineExtras(p).length > 0;
     byId('product-extras').hidden = !showExtras;
     if (showExtras) renderExtraChoices(); else byId('product-extras-list').replaceChildren();
 
     byId('product-notes-field').hidden = !purchasable;
     byId('product-notes').value = ctx.notes;
+    byId('product-notes').placeholder = ['bebidas', 'cafe'].includes(p.category)
+      ? 'Por ejemplo: sin hielo, con poca azúcar'
+      : 'Por ejemplo: bien dorada, sin cebolla';
     updateNotesCount();
 
     const buybar = byId('product-buybar');
@@ -1050,6 +1089,7 @@
     const base = byId('product-base-price');
     if (p.type === 'arma') base.textContent = 'Por confirmar';
     else if (isPizza(p)) base.textContent = money(p.prices[ctx.size]);
+    else if (p.variants && purchasable) base.textContent = money(variantFor(p, ctx.variant).price);
     else if (p.variants) base.textContent = `Desde ${money(Math.min(...p.variants.map((v) => v.price)))}`;
     else base.textContent = p.priceNote ? `${money(p.price)} (${p.priceNote.toLowerCase()})` : money(p.price);
 
@@ -1065,7 +1105,7 @@
       : sharedPhoto ? 'Fotografía de referencia: la presentación cambia según el estilo.'
       : `Fotografía del estilo ${STYLES[ctx.style].label}`;
 
-    const cfg = { id: p.id, size: ctx.size, toppings: [...ctx.toppings], extras: [...ctx.extras] };
+    const cfg = { id: p.id, size: ctx.size, variant: ctx.variant, toppings: [...ctx.toppings], extras: [...ctx.extras] };
     if (purchasable) {
       const unit = unitPrice(cfg);
       byId('product-total').textContent = money(unit * ctx.qty);
@@ -1105,15 +1145,25 @@
       id: p.id,
       style: isPizza(p) ? ctx.style : null,
       size: isPizza(p) ? ctx.size : null,
+      variant: p.variants ? variantFor(p, ctx.variant).id : null,
       toppings: isPizza(p) ? sortToppings(ctx.toppings) : [],
-      extras: p.extras.filter((x) => ctx.extras.has(x.id)).map((x) => x.id),
+      extras: onlineExtras(p).filter((x) => ctx.extras.has(x.id)).map((x) => x.id),
       notes: ctx.notes.trim().slice(0, 200),
       qty: ctx.qty
     };
 
     if (ctx.editId) {
       const index = state.cart.findIndex((l) => l.lineId === ctx.editId);
-      if (index > -1) state.cart[index] = line; else state.cart.push(line);
+      /* Si el cambio la deja igual a otra línea, se suman en una sola */
+      const twin = state.cart.find((l) => l.lineId !== ctx.editId && lineKey(l) === lineKey(line));
+      if (twin) {
+        twin.qty = clamp(twin.qty + line.qty, 1, MAX_QTY);
+        if (index > -1) state.cart.splice(index, 1);
+      } else if (index > -1) {
+        state.cart[index] = line;
+      } else {
+        state.cart.push(line);
+      }
       persist();
       updateCartBadge(false);
       toast('Cambios guardados', { link: false });
@@ -1140,6 +1190,8 @@
         replaceProductUrl();
       } else if (t.name === 'toppings') {
         if (t.checked) ctx.toppings.add(t.value); else ctx.toppings.delete(t.value);
+      } else if (t.name === 'variante') {
+        ctx.variant = t.value;
       } else if (t.name === 'extras') {
         if (t.checked) ctx.extras.add(t.value); else ctx.extras.delete(t.value);
       } else if (t.id === 'product-qty') {

@@ -28,7 +28,7 @@
   · .screen[data-screen]     Una sección por ruta; app.js alterna el atributo hidden
   · [data-modal-open="id"]   Abre el <dialog> con ese id · <form method="dialog"> cierra de forma nativa
   · <template id="tpl-*">    Plantillas que app.js clona: tarjeta de producto, línea de carrito, venta cruzada,
-                             línea mini (checkout y recibo), topping, extra, aviso emergente y foto pendiente
+                             línea mini (checkout y recibo), topping, extra, presentación, aviso emergente y foto pendiente
   · [data-slot="*"]          Puntos de inserción dentro de cada plantilla
   ================================================================
 -->
@@ -844,6 +844,12 @@
                 </div>
               </fieldset>
             </div>
+
+            <!-- Presentaciones (bebidas con más de un tamaño) -->
+            <fieldset class="option-group" id="product-variants" hidden>
+              <legend class="option-group__legend">Elige la presentación</legend>
+              <div class="option-cards" id="product-variants-list"></div>
+            </fieldset>
 
             <!-- Extras de platillos no pizza -->
             <fieldset class="option-group" id="product-extras" hidden>
@@ -1673,7 +1679,7 @@
         </details>
         <details class="faq">
           <summary class="faq__q">¿Qué puedo agregar al carrito?</summary>
-          <p class="faq__a">En esta demostración puedes ordenar Pepperoni Lovers, NYC Arancini, Famous Mozzarella Sticks, Spaghetti al Pesto, Ensalada Goat Cheese, Carrot Cake, Arnold Palmer y Malteada Oreo. El resto del menú se puede consultar.</p>
+          <p class="faq__a">Casi todo el menú: pizzas, entradas, ensaladas, pasta, postres, café, malteadas y bebidas sin alcohol. Las bebidas con alcohol, la coctelería y el brunch se sirven únicamente en el restaurante. En «Arma tu pizza» ves el costo de los toppings; el precio base lo confirma el restaurante.</p>
         </details>
         <details class="faq">
           <summary class="faq__q">¿Cuánto tarda una Deep Dish?</summary>
@@ -1908,6 +1914,17 @@
       <span class="check-chip__box" aria-hidden="true"><svg class="icon icon--xs"><use href="#i-check"/></svg></span>
       <span class="check-chip__label" data-slot="label"></span>
       <span class="check-chip__price" data-slot="price"></span>
+    </label>
+  </template>
+
+  <!-- Presentación (P03) -->
+  <template id="tpl-variant">
+    <label class="option-card">
+      <input type="radio" name="variante">
+      <span class="option-card__body">
+        <span class="option-card__title" data-slot="label"></span>
+        <span class="option-card__price" data-slot="price"></span>
+      </span>
     </label>
   </template>
 

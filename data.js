@@ -366,12 +366,16 @@ const HS_DATA = (() => {
 
   /* ---------------------------------------------------------------
      7. Reglas de disponibilidad
-     · demo     → «Disponible en demo» (se puede agregar al carrito)
-     · pending  → «Disponibilidad online por confirmar» (solo detalle)
-     · browse   → «Solo consulta en restaurante» (alcohol y brunch)
+     · demo     → «Disponible en demo»: se puede agregar al carrito. Aplica a
+                  pizzas, entradas, ensaladas, pasta, postres, café, malteadas
+                  y bebidas sin alcohol.
+     · browse   → «Solo consulta en restaurante»: bebidas con alcohol,
+                  coctelería y brunch (lista de abajo).
+     · pending  → «Disponibilidad online por confirmar»: solo «Arma tu pizza»,
+                  cuyo precio base lo confirma el restaurante.
+     Las opciones con alcohol de un platillo (p. ej. Affogato versión
+     carajillo) llevan alcohol: true y tampoco se ordenan en línea.
      --------------------------------------------------------------- */
-  const DEMO_IDS = ['P02', 'E02', 'E04', 'T01', 'S02', 'D05', 'B01', 'M03'];
-
   const BROWSE_ONLY_IDS = [
     'B07', 'B09', 'M05', 'M06',
     'V01', 'V02', 'V03', 'V04', 'V05', 'V06', 'V07', 'V08', 'V09',
@@ -621,7 +625,7 @@ const HS_DATA = (() => {
       id: 'D06', type: 'item', category: 'postres', name: 'Affogato', price: 90, photo: ASSETS.menu.D06,
       desc: 'Helado bañado con espresso recién hecho.',
       ingredients: null,
-      extras: [{ id: 'carajillo', label: 'Versión carajillo', price: 30 }]
+      extras: [{ id: 'carajillo', label: 'Versión carajillo', price: 30, alcohol: true }]
     },
 
     /* ---------- Café ---------- */
@@ -652,7 +656,7 @@ const HS_DATA = (() => {
     {
       id: 'B05', type: 'item', category: 'bebidas', group: 'Bebidas', name: 'San Pellegrino', price: 80, photo: ASSETS.menu.B05,
       desc: 'Agua mineral italiana en dos presentaciones.', ingredients: null,
-      variants: [{ label: 'Botella chica', price: 80 }, { label: 'Botella grande', price: 152 }]
+      variants: [{ id: 'chica', label: 'Botella chica', price: 80 }, { id: 'grande', label: 'Botella grande', price: 152 }]
     },
     { id: 'B06', type: 'item', category: 'bebidas', group: 'Bebidas', name: 'Limonada o Naranjada', price: 62, photo: ASSETS.menu.B06, desc: 'Natural o mineral, como más te guste.', ingredients: null },
     { id: 'B07', type: 'item', category: 'bebidas', group: 'Cerveza', name: 'Cerveza Nacional', price: 62, desc: 'Cerveza mexicana; pídela sola o preparada como michelada.', ingredients: null, photo: ASSETS.menu.B07 },
@@ -709,17 +713,17 @@ const HS_DATA = (() => {
     {
       id: 'R10', type: 'item', category: 'brunch', name: 'Mimosa', price: 100, photo: ASSETS.menu.R10,
       desc: 'Vino espumoso con jugo de naranja.', ingredients: null,
-      variants: [{ label: 'Copa', price: 100 }, { label: 'Bottomless', price: 250 }]
+      variants: [{ id: 'copa', label: 'Copa', price: 100 }, { id: 'bottomless', label: 'Bottomless', price: 250 }]
     }
   ];
 
   /* ---------------------------------------------------------------
      10. Normalización: estado, etiquetas y valores por defecto
      --------------------------------------------------------------- */
-  const statusFor = (id) => {
-    if (DEMO_IDS.includes(id)) return 'demo';
-    if (BROWSE_ONLY_IDS.includes(id)) return 'browse';
-    return 'pending';
+  const statusFor = (p) => {
+    if (BROWSE_ONLY_IDS.includes(p.id)) return 'browse';
+    if (p.type === 'arma') return 'pending';
+    return 'demo';
   };
 
   const tagsFor = (id) => Object.keys(DIET).filter((key) => DIET[key].includes(id));
@@ -728,10 +732,10 @@ const HS_DATA = (() => {
     ...p,
     category: p.type === 'pizza' ? 'pizza' : p.category,
     group: p.group || null,
-    status: statusFor(p.id),
+    status: statusFor(p),
     tags: tagsFor(p.id),
     extras: Object.freeze(p.extras ? p.extras.map((x) => ({ ...x })) : []),
-    variants: p.variants || null,
+    variants: p.variants ? Object.freeze(p.variants.map((v) => ({ ...v }))) : null,
     photo: p.photo || null,
     photos: p.photos || null,
     priceNote: p.priceNote || null
@@ -742,7 +746,7 @@ const HS_DATA = (() => {
 
   /* Comprobaciones de integridad (solo consola, no afectan la interfaz) */
   const ids = new Set(PRODUCTS.map((p) => p.id));
-  [...DEMO_IDS, ...BROWSE_ONLY_IDS, ...CROSS_SELL, ...Object.values(DIET).flat()].forEach((id) => {
+  [...BROWSE_ONLY_IDS, ...CROSS_SELL, ...Object.values(DIET).flat()].forEach((id) => {
     if (!ids.has(id)) console.warn(`[HomeSlice] ID de producto inexistente en reglas: ${id}`);
   });
   if (new Set(PHOTO_FILES).size !== PHOTO_FILES.length) console.warn('[HomeSlice] Hay rutas de fotografía repetidas en PHOTO_FILES.');
